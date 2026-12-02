@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #ECE7DA;
+    color: #0F0F11;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: 'Bebas Neue', 'Anton', 'Oswald', sans-serif;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #C7C3B7;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0F0F11;
+}
+
+/* Brutalist utilities */
+.card-border {
+  border: 2px solid #0F0F11;
+}
+
+.card-border-thick {
+  border: 2.5px solid #0F0F11;
+}
+
+.badge-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Bebas Neue', sans-serif;
+  border: 2px solid #0F0F11;
+  box-shadow: 2px 2px 0px #0F0F11;
+}
+
+/* Chart customization overrides */
+.recharts-default-tooltip {
+  border: 2px solid #0F0F11 !important;
+  border-radius: 12px !important;
+  background-color: #FAF8F2 !important;
+  box-shadow: 3px 3px 0px #0F0F11 !important;
+  font-weight: 700 !important;
+}
