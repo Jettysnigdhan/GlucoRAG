@@ -11,83 +11,113 @@ export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentGlucose, formatGlucose, formatUnitLabel, trend, status, dashboardData } = useGluco();
 
-  const predictions = dashboardData?.predicted_points && dashboardData.predicted_points.length >= 3
+  const predictions = dashboardData?.predicted_points && dashboardData.predicted_points.length > 0
     ? dashboardData.predicted_points
     : [
-        { minutes: 15, value: 139, lower: 132, upper: 146 },
-        { minutes: 30, value: 151, lower: 142, upper: 160 },
-        { minutes: 60, value: 169, lower: 155, upper: 181 },
+        { minutes: 15, value: 135, lower: 128, upper: 142 },
+        { minutes: 30, value: 142, lower: 132, upper: 152 },
+        { minutes: 45, value: 148, lower: 135, upper: 161 },
+        { minutes: 60, value: 152, lower: 137, upper: 167 },
       ];
 
   const chartPoints = [
     { label: 'Now', value: currentGlucose },
-    { label: '+15', value: predictions[0]?.value || 139 },
-    { label: '+30', value: predictions[1]?.value || 151 },
-    { label: '+45', value: Math.round(((predictions[1]?.value || 151) + (predictions[2]?.value || 169)) / 2) },
-    { label: '+60', value: predictions[2]?.value || 169 },
+    ...predictions.map((p) => ({ label: `+${p.minutes}m`, value: p.value })),
   ];
+
+  const statusConfig =
+    status === 'high'
+      ? {
+          badge: 'Above Target',
+          headline: 'Trending High',
+          desc: 'Your glucose is above 180 mg/dL. Consider hydration or light movement.',
+          cardBg: 'bg-amber-50 border-amber-200',
+          pillBg: 'bg-amber-100 text-amber-800 border-amber-200',
+        }
+      : status === 'low'
+      ? {
+          badge: 'Below Target',
+          headline: 'Low Glucose Alert',
+          desc: 'Your glucose is below 70 mg/dL. Have 15g of fast-acting carbs if needed.',
+          cardBg: 'bg-rose-50 border-rose-200',
+          pillBg: 'bg-rose-100 text-rose-800 border-rose-200',
+        }
+      : {
+          badge: 'In Target Range',
+          headline: 'Steady & On Track',
+          desc: 'Your glucose is within the 70–180 mg/dL target zone with smooth stability.',
+          cardBg: 'bg-emerald-50 border-emerald-200',
+          pillBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        };
 
   return (
     <div className="space-y-6">
       {/* Interactive Metabolic Simulation Bar */}
       <InteractiveSimulatorBar />
 
-      {/* Top Hero Grid: Current Glucose + Marshmallow Character + Key Metrics */}
+      {/* Top Hero Grid: Current Glucose + Dynamic Status Card */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-        {/* CURRENT GLUCOSE Hero Card (Neon Lime) */}
+        {/* CURRENT GLUCOSE Hero Card */}
         <motion.div
-          initial={{ scale: 0.98, opacity: 0 }}
+          initial={{ scale: 0.99, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="md:col-span-6 lg:col-span-5 bg-gluco-lime rounded-3xl p-6 border-3 border-gluco-black shadow-brutal flex flex-col justify-between"
+          className={`md:col-span-6 lg:col-span-5 rounded-2xl p-6 border shadow-sm flex flex-col justify-between ${statusConfig.cardBg}`}
         >
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-display font-black tracking-wider uppercase text-gluco-black/80">
-                CURRENT GLUCOSE
+              <span className="text-xs font-semibold tracking-wider uppercase text-slate-600">
+                Current Glucose
               </span>
-              <span className="px-2.5 py-0.5 bg-white text-gluco-black font-display font-bold text-xs uppercase rounded-full border border-gluco-black">
+              <span className="px-2.5 py-0.5 bg-white text-slate-700 font-semibold text-xs rounded-full border border-slate-200">
                 CGM Live
               </span>
             </div>
 
-            <div className="flex items-baseline gap-3 my-2">
-              <span className="text-7xl lg:text-8xl font-display font-black tracking-tight text-gluco-black leading-none">
+            <div className="flex items-baseline gap-2.5 my-3">
+              <span className="text-6xl lg:text-7xl font-mono font-bold tracking-tight text-slate-900 leading-none">
                 {formatGlucose(currentGlucose)}
               </span>
-              <span className="font-display font-black text-2xl text-gluco-black/80">
+              <span className="font-semibold text-xl text-slate-600">
                 {formatUnitLabel()}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t-2 border-gluco-black/20">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white rounded-full border-2 border-gluco-black shadow-brutal-sm text-xs font-bold text-gluco-black">
-              <span>IN RANGE</span>
-              <Smile className="w-4 h-4 stroke-[2.5]" />
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200/70">
+            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold ${statusConfig.pillBg}`}>
+              <span>{statusConfig.badge}</span>
             </div>
-
-            <div className="w-10 h-10 rounded-full bg-white border-2 border-gluco-black shadow-brutal-sm flex items-center justify-center">
-              <Smile className="w-5 h-5 text-gluco-black stroke-[2.5]" />
-            </div>
+            <span className="text-xs font-medium text-slate-500 capitalize">
+              Trend: {trend.replace('_', ' ')}
+            </span>
           </div>
         </motion.div>
 
-        {/* Character Card: STABLE - Right on track! */}
-        <div className="md:col-span-6 lg:col-span-7 bg-white rounded-3xl p-6 border-3 border-gluco-black shadow-brutal flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="space-y-2 text-left w-full sm:w-auto">
-            <div className="inline-block px-3 py-1 bg-[#E8FF80] rounded-lg border-2 border-gluco-black text-xs font-display font-black uppercase tracking-wider">
-              {trend.toUpperCase()} STATUS
-            </div>
-            <h2 className="text-3xl font-display font-black text-gluco-black leading-tight uppercase">
-              Right on track! 🔥
+        {/* Dynamic Guidance Card */}
+        <div className="md:col-span-6 lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <span className={`inline-block px-2.5 py-0.5 rounded-full border text-xs font-semibold ${statusConfig.pillBg}`}>
+              {trend.replace('_', ' ').toUpperCase()}
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900">
+              {statusConfig.headline}
             </h2>
-            <p className="text-xs font-medium text-gluco-black/70 max-w-xs">
-              Glucose is trending smoothly. No rapid accelerations or hypoglycemic risks detected.
+            <p className="text-sm text-slate-600 max-w-lg">
+              {statusConfig.desc}
             </p>
           </div>
 
-          <div className="w-36 h-28 flex items-center justify-center flex-shrink-0">
-            <MarshmallowCharacter className="w-full h-full" state={status === 'in_range' ? 'stable' : 'rising'} />
+          {/* 24h Time-in-Range Bar */}
+          <div className="space-y-1.5 pt-2 border-t border-slate-100">
+            <div className="flex justify-between text-xs font-medium text-slate-600">
+              <span>24-Hour Time in Target Range (70–180 mg/dL)</span>
+              <span className="font-mono font-semibold text-emerald-700">78% In Range</span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+              <div className="bg-rose-400 h-full" style={{ width: '4%' }} title="Low (<70)" />
+              <div className="bg-emerald-500 h-full" style={{ width: '78%' }} title="In Range (70-180)" />
+              <div className="bg-amber-400 h-full" style={{ width: '18%' }} title="High (>180)" />
+            </div>
           </div>
         </div>
       </div>

@@ -22,17 +22,24 @@ class ForecastService:
         if readings:
             readings_asc = list(reversed(readings))
             history_vals = [r.value for r in readings_asc]
+            timestamps = [r.timestamp for r in readings_asc]
             current_val = history_vals[-1]
         else:
             # Fallback realistic baseline
             current_val = 128.0
             history_vals = [124.0, 125.0, 126.0, 128.0]
+            timestamps = None
             
         profile = db.query(Profile).filter(Profile.user_id == user_id).first()
+        bmi = 23.5
+        if profile and profile.weight and profile.height and profile.height > 0:
+            bmi = round(profile.weight / ((profile.height / 100.0) ** 2), 1)
         static_features = {
             "age": profile.age if profile else 24,
             "weight": profile.weight if profile else 68.0,
-            "diabetes_type": profile.diabetes_type if profile else "Type 1"
+            "bmi": bmi,
+            "diabetes_type": profile.diabetes_type if profile else "Type 1",
+            "timestamps": timestamps,
         }
 
         # Predict multi-horizon points

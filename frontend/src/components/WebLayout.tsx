@@ -34,14 +34,14 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F2E8] text-gluco-black font-body flex flex-col antialiased">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-body flex flex-col antialiased">
       {/* Top Global Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#FAF8F2]/95 backdrop-blur border-b-2 border-gluco-black shadow-brutal-sm px-4 lg:px-8 py-3 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm px-4 lg:px-8 py-3 flex items-center justify-between">
         {/* Brand & Landing Link */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-xl border-2 border-gluco-black bg-white"
+            className="lg:hidden p-2 rounded-xl border border-slate-200 bg-white text-slate-700"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -50,40 +50,44 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
             onClick={() => navigate('/')}
             className="flex items-center gap-2 group text-left"
           >
-            <span className="text-3xl font-display font-black tracking-tight text-gluco-black uppercase leading-none group-hover:text-gluco-blue transition-colors">
-              GLUCO<span className="text-sm font-bold align-top">®</span>
+            <span className="text-2xl font-display font-extrabold tracking-tight text-slate-900 leading-none group-hover:text-teal-700 transition-colors">
+              GLUCO
             </span>
-            <span className="hidden sm:inline-block px-2 py-0.5 bg-gluco-lime text-[10px] font-display font-bold uppercase rounded-md border border-gluco-black -rotate-2">
-              CGM Intelligence
+            <span className="hidden sm:inline-block px-2.5 py-0.5 bg-teal-50 text-teal-700 text-[11px] font-semibold rounded-full border border-teal-200">
+              Care Platform
             </span>
           </button>
         </div>
 
         {/* Live Glucose Ticker (Center Desktop) */}
-        <div className="hidden md:flex items-center gap-3 px-4 py-1.5 bg-white rounded-2xl border-2 border-gluco-black shadow-brutal-sm">
+        <div className="hidden md:flex items-center gap-3 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-200">
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
+            <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span className="text-[11px] font-display font-black uppercase text-gluco-black/70">
-              Live Sensor:
+            <span className="text-xs font-medium text-slate-500">
+              Live Sensor
             </span>
           </div>
 
           <div className="flex items-baseline gap-1">
-            <span className="text-xl font-display font-black text-gluco-black leading-none">
+            <span className="text-lg font-mono font-bold text-slate-900 leading-none">
               {formatGlucose(currentGlucose)}
             </span>
-            <span className="text-[10px] font-bold text-gluco-black/60">
+            <span className="text-xs font-medium text-slate-500">
               {formatUnitLabel()}
             </span>
           </div>
 
-          <div className={`px-2 py-0.5 rounded-md border border-gluco-black text-[10px] font-display font-black uppercase ${
-            status === 'in_range' ? 'bg-gluco-lime text-gluco-black' : status === 'high' ? 'bg-gluco-pink text-white' : 'bg-gluco-blue-soft text-gluco-black'
+          <div className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+            status === 'in_range'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : status === 'high'
+              ? 'bg-amber-50 text-amber-700 border-amber-200'
+              : 'bg-rose-50 text-rose-700 border-rose-200'
           }`}>
-            {trend.toUpperCase()}
+            {trend.replace('_', ' ')}
           </div>
         </div>
 
@@ -92,7 +96,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
           {/* Unit Switcher */}
           <button
             onClick={() => setUnit(unit === 'mg/dL' ? 'mmol/L' : 'mg/dL')}
-            className="px-2.5 py-1 bg-white hover:bg-zinc-100 rounded-xl border-2 border-gluco-black shadow-brutal-sm text-xs font-mono font-bold transition-all"
+            className="px-3 py-1.5 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 text-xs font-mono font-semibold text-slate-700 transition-all"
             title="Switch glucose units"
           >
             {unit}
@@ -101,12 +105,12 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
           {/* Alerts Bell */}
           <button
             onClick={() => navigate('/alerts')}
-            className="relative p-2 bg-white hover:bg-zinc-100 rounded-xl border-2 border-gluco-black shadow-brutal-sm transition-all"
+            className="relative p-2 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 transition-all"
             title="View Alerts"
           >
-            <Bell className="w-4 h-4 text-gluco-black stroke-[2.2]" />
+            <Bell className="w-4 h-4 text-slate-700" />
             {unreadAlertCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-gluco-pink text-white text-[9px] font-bold rounded-full border border-black flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unreadAlertCount}
               </span>
             )}
@@ -115,21 +119,21 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
           {/* Landing Page Link */}
           <button
             onClick={() => navigate('/')}
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-[#FAF8F2] hover:bg-zinc-100 rounded-xl border-2 border-gluco-black text-xs font-display font-black uppercase tracking-wider"
+            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
           >
-            <span>Landing</span>
+            <span>Home</span>
           </button>
 
           {/* Profile Avatar Pill */}
           <button
             onClick={() => navigate('/profile')}
-            className="flex items-center gap-2 pl-2 pr-3 py-1 bg-gluco-blue text-white rounded-xl border-2 border-gluco-black shadow-brutal-sm hover:scale-105 transition-transform"
+            className="flex items-center gap-2 pl-2 pr-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl transition-colors"
           >
-            <div className="w-5 h-5 rounded-md bg-white flex items-center justify-center text-gluco-black font-display font-black text-xs">
-              A
+            <div className="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center text-white font-bold text-xs">
+              {(user?.full_name?.[0] || 'A').toUpperCase()}
             </div>
-            <span className="font-display font-black text-xs uppercase tracking-wider hidden sm:inline">
-              Alex
+            <span className="font-semibold text-xs hidden sm:inline">
+              {user?.full_name?.split(' ')[0] || 'Alex'}
             </span>
           </button>
         </div>
@@ -138,9 +142,9 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
       {/* Main Body with Sidebar */}
       <div className="flex-1 flex max-w-[1520px] w-full mx-auto">
         {/* Left Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 p-5 space-y-2 border-r-2 border-gluco-black/10 select-none">
-          <div className="text-[11px] font-display font-black uppercase tracking-widest text-gluco-black/50 px-3 pb-1">
-            Navigation
+        <aside className="hidden lg:flex flex-col w-60 p-4 space-y-1 border-r border-slate-200 bg-white/60 select-none">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-3 pb-2">
+            Care Menu
           </div>
 
           {navLinks.map((item) => {
@@ -151,22 +155,20 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
               <button
                 key={item.path}
                 onClick={() => navigate(item.path)}
-                className={`w-full px-3.5 py-2.5 rounded-2xl border-2 flex items-center justify-between text-left transition-all group ${
+                className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-left transition-all ${
                   isActive
-                    ? 'bg-gluco-lime border-gluco-black font-bold shadow-brutal-sm translate-x-1'
-                    : 'border-transparent hover:border-gluco-black hover:bg-white text-gluco-black/80 hover:text-gluco-black'
+                    ? 'bg-teal-50 text-teal-800 font-semibold border border-teal-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.5] text-gluco-black' : 'stroke-2'}`} />
-                  <span className="font-display font-black text-base uppercase tracking-wide">
-                    {item.label}
-                  </span>
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-teal-700' : 'text-slate-400'}`} />
+                  <span className="text-sm">{item.label}</span>
                 </div>
 
                 {item.badge && (
-                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-display font-black uppercase border border-gluco-black ${
-                    isActive ? 'bg-white text-gluco-black' : 'bg-gluco-yellow text-gluco-black'
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    isActive ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-700'
                   }`}>
                     {item.badge}
                   </span>

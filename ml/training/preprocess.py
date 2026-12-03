@@ -27,11 +27,30 @@ class CGMPreprocessor:
         # Resample to uniform 5-minute grid
         df = df.resample(freq).mean()
         
-        # Handle missing values: linear interpolation up to 30 mins (6 steps), forward fill beyond
-        df["glucose"] = df["glucose"].interpolate(method="time", limit=6)
-        df["glucose"] = df["glucose"].bfill().ffill()
+        # Causal linear extrapolation without future data leakage (Paper Sec. III-B1)
+        df["glucose"] = self.causal_linear_extrapolate(df["glucose"].values)
+        df["time_norm"] = (df.index.hour * 60 + df.index.minute) / 1440.0
         
         return df.reset_index()
+
+    @staticmethod
+    def causal_linear_extrapolate(series: np.ndarray, min_val: float = 40.0, max_val: float = 400.0) -> np.ndarray:
+        """Fill missing CGM gaps using only past readings, clamped to [40, 400] mg/dL."""
+        s = series.copy().astype(np.float32)
+        valid_idx = np.where(~np.isnan(s))[0]
+        if len(valid_idx) == 0:
+            return np.full_like(s, 120.0)
+        if valid_idx[0] > 0:
+            s[:valid_idx[0]] = s[valid_idx[0]]
+        last_valid = valid_idx[0]
+        prev_valid = valid_idx[0]
+        for i in range(valid_idx[0] + 1, len(s)):
+            if not np.isnan(s[i]):
+                prev_valid, last_valid = last_valid, i
+            else:
+                slope = (s[last_valid] - s[prev_valid]) / max(1, last_valid - prev_valid)
+                s[i] = np.clip(s[last_valid] + slope * (i - last_valid), min_val, max_val)
+        return np.clip(s, min_val, max_val)
 
     def normalize(self, values: np.ndarray) -> np.ndarray:
         """Min-Max normalization to [0, 1] range"""

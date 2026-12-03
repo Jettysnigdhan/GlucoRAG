@@ -11,6 +11,21 @@ def mean_absolute_percentage_error(y_true: np.ndarray, y_pred: np.ndarray) -> fl
     mask = y_true != 0
     return float(np.mean(np.abs((y_true[mask] - y_pred[mask]) / y_true[mask])) * 100.0)
 
+def glucose_rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    """
+    Glucose-specific RMSE (gRMSE) from Del Favero et al. / Paper Eq. (11).
+    Applies higher penalties to clinically dangerous errors (e.g., missed hypoglycemia or hyperglycemia).
+    """
+    diff = y_pred - y_true
+    penalties = np.ones_like(y_true, dtype=float)
+    # Hypoglycemia missed (true < 70, pred > true)
+    hypo_miss = (y_true < 70.0) & (y_pred > y_true)
+    penalties[hypo_miss] = 1.0 + 1.5 * np.clip((y_pred[hypo_miss] - 70.0) / 110.0, 0.0, 1.0)
+    # Hyperglycemia missed (true > 180, pred < true)
+    hyper_miss = (y_true > 180.0) & (y_pred < y_true)
+    penalties[hyper_miss] = 1.0 + 1.0 * np.clip((180.0 - y_pred[hyper_miss]) / 110.0, 0.0, 1.0)
+    return float(np.sqrt(np.mean(penalties * (diff ** 2))))
+
 def clarke_error_grid_analysis(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, float]:
     """
     Evaluates clinical accuracy of blood glucose predictions using Clarke Error Grid principles:
@@ -53,6 +68,7 @@ def evaluate_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> Dict[str, An
     return {
         "mae": round(mean_absolute_error(y_true, y_pred), 2),
         "rmse": round(root_mean_squared_error(y_true, y_pred), 2),
+        "grmse": round(glucose_rmse(y_true, y_pred), 2),
         "mape": round(mean_absolute_percentage_error(y_true, y_pred), 2),
         "clarke_grid": clarke_error_grid_analysis(y_true, y_pred)
     }

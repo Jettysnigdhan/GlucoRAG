@@ -8,33 +8,34 @@ export default {
     extend: {
       colors: {
         cream: {
-          DEFAULT: '#F7F4EB',
-          light: '#FAF8F2',
+          DEFAULT: '#F8FAFC',
+          light: '#FFFFFF',
           card: '#FFFFFF',
-          dark: '#EAE5D5'
+          dark: '#F1F5F9'
         },
         gluco: {
-          black: '#0F0F11',
-          lime: '#D2F803',
-          'lime-light': '#E8FF66',
-          blue: '#2F54EB',
-          'blue-light': '#D9E8F5',
-          'blue-soft': '#CBE3FB',
-          pink: '#FF5C7A',
-          'pink-light': '#FFE2E8',
-          yellow: '#FFE58F',
-          gray: '#E3DFD4',
-          'gray-dark': '#6B685E'
+          black: '#0F172A',
+          lime: '#ECFDF5',
+          'lime-light': '#D1FAE5',
+          blue: '#0F766E',
+          'blue-light': '#CCFBF1',
+          'blue-soft': '#F0FDFA',
+          pink: '#E11D48',
+          'pink-light': '#FFE4E6',
+          yellow: '#FEF3C7',
+          gray: '#E2E8F0',
+          'gray-dark': '#64748B'
         }
       },
       fontFamily: {
-        display: ['"Bebas Neue"', 'Anton', 'Oswald', 'sans-serif'],
-        body: ['Inter', '"DM Sans"', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        body: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
       },
       boxShadow: {
-        'brutal': '3px 3px 0px 0px #0F0F11',
-        'brutal-lg': '5px 5px 0px 0px #0F0F11',
-        'brutal-sm': '2px 2px 0px 0px #0F0F11',
+        'brutal': '0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+        'brutal-lg': '0 12px 32px -4px rgba(15, 23, 42, 0.09), 0 4px 12px -2px rgba(15, 23, 42, 0.05)',
+        'brutal-sm': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
       },
       borderRadius: {
         '3xl': '1.75rem',

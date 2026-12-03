@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     
     # ML & Forecast
     FORECAST_DEFAULT_HORIZON_MINUTES: int = 60
-    ML_MODEL_TYPE: str = "baseline"  # mock, baseline, tft
+    ML_MODEL_TYPE: str = "tft"  # mock, baseline, tft
     LOOKBACK_WINDOW_MINUTES: int = 120
     
     model_config = {
