@@ -31,6 +31,7 @@ class Type1TFTInference:
         self.artifact_path = artifact_path
         self._lock = threading.Lock()
         self._proc: Optional[subprocess.Popen] = None
+        self._inproc_bundle: Any = None
         self.is_available: bool = False
         self.unavailable_reason: Optional[str] = None
         self.worker_python: Optional[str] = self._find_worker_python()
@@ -57,10 +58,22 @@ class Type1TFTInference:
             self.unavailable_reason = f"TFT artifact not found at {self.artifact_path}"
             return
 
+        # 1. Try in-process pytorch_forecasting first (e.g., Linux/Render container)
+        try:
+            import pytorch_forecasting  # noqa: F401
+            from app.ml.type1.tft_worker import load_tft_bundle
+            self._inproc_bundle = load_tft_bundle(self.artifact_path)
+            self.is_available = True
+            self.unavailable_reason = None
+            return
+        except Exception:
+            self._inproc_bundle = None
+
+        # 2. Fall back to isolated .venv_type1_tft worker (local Windows env)
         if not self.worker_python or not os.path.exists(WORKER_SCRIPT_PATH):
             self.is_available = False
             self.unavailable_reason = (
-                "Isolated PyTorch Forecasting environment (.venv_type1_tft) or tft_worker.py not found."
+                "PyTorch Forecasting is not installed in this runtime and isolated .venv_type1_tft was not found."
             )
             return
 
@@ -117,6 +130,22 @@ class Type1TFTInference:
             return {"status": "unavailable", "reason": err, "predictions": []}
 
         with self._lock:
+            if self._inproc_bundle is not None:
+                from app.ml.type1.tft_worker import run_inference
+                model, dp, enc_len, pred_len, default_duration = self._inproc_bundle
+                return run_inference(
+                    model,
+                    dp,
+                    enc_len,
+                    pred_len,
+                    default_duration,
+                    {
+                        "history": [float(v) for v in history[-self.REQUIRED_ENCODER_LENGTH:]],
+                        "horizon_minutes": min(int(horizon_minutes), self.SUPPORTED_HORIZON_MINUTES),
+                        "static_features": static_features or {},
+                    },
+                )
+
             if self._proc is None or self._proc.poll() is not None:
                 self._start_worker()
             if not self.is_available or self._proc is None or not self._proc.stdin or not self._proc.stdout:
