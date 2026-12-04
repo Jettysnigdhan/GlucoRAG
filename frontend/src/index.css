@@ -47,7 +47,7 @@
   body {
     background-color: var(--gluco-bg);
     color: var(--gluco-ink);
-    font-family: 'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -56,8 +56,8 @@
   h1,
   h2,
   .font-heading {
-    font-family: 'Anton', 'Bebas Neue', 'Oswald', sans-serif;
-    letter-spacing: 0.01em;
+    font-family: 'Bebas Neue', 'Anton', 'Oswald', 'sans-serif';
+    letter-spacing: 0.02em;
   }
 }
 
@@ -105,7 +105,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Anton', 'Bebas Neue', sans-serif;
+  font-family: 'Bebas Neue', sans-serif;
   border: 2px solid #0F0F11;
 }
 

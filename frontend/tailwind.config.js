@@ -28,7 +28,7 @@ export default {
         }
       },
       fontFamily: {
-        display: ['Anton', '"Bebas Neue"', 'Oswald', 'sans-serif'],
+        display: ['"Bebas Neue"', 'Anton', 'Oswald', 'sans-serif'],
         body: ['Inter', '"DM Sans"', 'sans-serif'],
       },
       borderWidth: {

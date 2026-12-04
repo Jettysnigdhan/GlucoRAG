@@ -8,6 +8,8 @@ logger = logging.getLogger("gluco.database")
 # Configure database engine
 connect_args = {}
 database_url = settings.DATABASE_URL
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
 
 if database_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
