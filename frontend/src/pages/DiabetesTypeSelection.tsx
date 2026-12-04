@@ -49,12 +49,18 @@ export const DiabetesTypeSelection: React.FC = () => {
     if (!selected) return;
     setIsSaving(true);
     setError(null);
+    localStorage.setItem('gluco_diabetes_type', selected);
     try {
       await userApi.updateDiabetesType(selected);
-      localStorage.setItem('gluco_diabetes_type', selected);
       navigate('/connect-cgm');
     } catch (err: any) {
-      setError(err?.message || 'Unable to save selection. Please try again.');
+      const msg = err?.message || '';
+      // If backend is unreachable / cold-starting, keep local selection and continue onboarding
+      if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('networkerror')) {
+        navigate('/connect-cgm');
+      } else {
+        setError(msg || 'Unable to save selection. Please try again.');
+      }
     } finally {
       setIsSaving(false);
     }

@@ -173,9 +173,11 @@ app = FastAPI(
 
 # CORS
 cors_origins = settings.get_cors_origins()
+use_wildcard = "*" in cors_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins if "*" not in cors_origins else ["*"],
+    allow_origins=[] if use_wildcard else cors_origins,
+    allow_origin_regex=".*" if use_wildcard else None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
