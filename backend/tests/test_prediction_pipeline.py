@@ -56,13 +56,17 @@ def test_type_1_routing_and_explicit_unavailability(client):
     assert pred.status_code == 200
     pdata = pred.json()
     assert pdata["diabetes_type"] == "type_1"
-    assert pdata["prediction_status"] == "partial"
+    assert pdata["prediction_status"] == "available"
     assert pdata["models"]["tft"]["status"] == "available"
+    assert pdata["models"]["lstm"]["status"] == "available"
     assert len(pdata["models"]["tft"]["predictions"]) == 4
+    assert len(pdata["models"]["lstm"]["predictions"]) == 4
     for pt in pdata["models"]["tft"]["predictions"]:
         assert pt["minutes"] in (15, 30, 45, 60)
         assert pt["lower"] <= pt["value"] <= pt["upper"]
-    assert pdata["models"]["lstm"]["status"] == "unavailable"
+    for pt in pdata["models"]["lstm"]["predictions"]:
+        assert pt["minutes"] in (15, 30, 45, 60)
+        assert pt["lower"] <= pt["value"] <= pt["upper"]
     assert pdata["ensemble"]["status"] == "not_configured"
     assert "disclaimer" in pdata
 
@@ -107,8 +111,11 @@ def test_type1_tft_and_lstm_wrappers_and_scaler():
     assert len(res["predictions"]) == 4
 
     lstm = Type1LSTMInference()
-    assert not lstm.is_available
+    assert lstm.is_available
     assert lstm.is_scaler_loaded
+    lstm_res = lstm.predict([115.0 + i * 1.5 for i in range(12)], horizon_minutes=60)
+    assert lstm_res["status"] == "available"
+    assert len(lstm_res["predictions"]) == 4
     scaled = lstm.scale_values([39.6, 424.8])
     assert abs(scaled[0] - 0.0) < 1e-4
     assert abs(scaled[1] - 1.0) < 1e-4

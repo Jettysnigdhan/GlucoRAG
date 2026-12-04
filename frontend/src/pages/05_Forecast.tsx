@@ -54,6 +54,8 @@ export const ForecastPage: React.FC = () => {
   const activeModelBranch =
     unifiedPred?.models?.tft?.status === 'available'
       ? unifiedPred.models.tft
+      : unifiedPred?.models?.lstm?.status === 'available'
+      ? unifiedPred.models.lstm
       : unifiedPred?.models?.type2_baseline?.status === 'available'
       ? unifiedPred.models.type2_baseline
       : null;
