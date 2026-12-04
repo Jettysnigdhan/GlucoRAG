@@ -28,7 +28,7 @@ import {
 const DISCLAIMER_TEXT =
   'These predictions are experimental estimates for educational purposes. They are not medical advice and must not be used to make insulin, medication, or treatment decisions.';
 
-type DurationHours = 1 | 2 | 4;
+type DurationHours = 1 | 2;
 
 const validateSlotValue = (raw: string): { valid: boolean; num: number | null; error: string | null } => {
   const trimmed = raw.trim();
@@ -60,9 +60,9 @@ const formatLocalDateTime = (iso: string) => {
 };
 
 export const GlucoseMonitorPage: React.FC = () => {
-  // Duration selection: 1 Hour (12 slots), 2 Hours (24 slots), or 4 Hours (48 slots for Type 1 TFT)
+  // Duration selection: 1 Hour (12 slots) or 2 Hours (24 slots)
   const [durationHours, setDurationHours] = useState<DurationHours>(1);
-  const totalSlots = durationHours === 1 ? 12 : durationHours === 2 ? 24 : 48;
+  const totalSlots = durationHours === 1 ? 12 : 24;
 
   // Dynamic input array of strings, always length = totalSlots (oldest -> Current)
   const [slotValues, setSlotValues] = useState<string[]>(() => Array(12).fill(''));
@@ -89,10 +89,10 @@ export const GlucoseMonitorPage: React.FC = () => {
     return () => clearAnimTimers();
   }, [clearAnimTimers]);
 
-  // Switch between 1 Hour (12), 2 Hours (24), and 4 Hours (48), preserving tail values aligned to Current
+  // Switch between 1 Hour (12) and 2 Hours (24), preserving tail values aligned to Current
   const handleDurationChange = (nextHours: DurationHours) => {
     if (nextHours === durationHours) return;
-    const nextLen = nextHours === 1 ? 12 : nextHours === 2 ? 24 : 48;
+    const nextLen = nextHours === 1 ? 12 : 24;
     setSlotValues((prev) => {
       if (nextLen > prev.length) {
         return [...Array(nextLen - prev.length).fill(''), ...prev];
@@ -407,17 +407,17 @@ export const GlucoseMonitorPage: React.FC = () => {
             </div>
 
             {/* Duration Selector */}
-            <div className="grid grid-cols-3 bg-white p-1 rounded-2xl border-2 border-gluco-black w-full sm:w-72">
-              {([1, 2, 4] as const).map((hrs) => (
+            <div className="grid grid-cols-2 bg-white p-1 rounded-2xl border-2 border-gluco-black w-full sm:w-56">
+              {([1, 2] as const).map((hrs) => (
                 <button
                   key={hrs}
                   type="button"
                   onClick={() => handleDurationChange(hrs)}
-                  className={`py-1.5 px-2 rounded-xl text-xs font-bold transition-colors ${
+                  className={`py-1.5 px-3 rounded-xl text-xs font-bold transition-colors ${
                     durationHours === hrs ? 'bg-gluco-black text-white' : 'text-gluco-black hover:bg-black/5'
                   }`}
                 >
-                  {hrs === 1 ? '1 Hr (12)' : hrs === 2 ? '2 Hr (24)' : '4 Hr (48)'}
+                  {hrs} {hrs === 1 ? 'Hour' : 'Hours'}
                 </button>
               ))}
             </div>
