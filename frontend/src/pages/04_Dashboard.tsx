@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Smile, TrendingUp, AlertTriangle, Lightbulb, Bot, ArrowRight, Plus, Activity, Clock } from 'lucide-react';
+import { Smile, TrendingUp, AlertTriangle, Lightbulb, Bot, ArrowRight, Plus } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
+import { predictionApi } from '../api/services';
+import { UnifiedPredictionResponse } from '../types';
 import { MarshmallowCharacter } from '../components/Characters/MarshmallowCharacter';
 import { InteractiveSimulatorBar } from '../components/InteractiveSimulatorBar';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts';
@@ -10,179 +11,178 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'rec
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
   const { currentGlucose, formatGlucose, formatUnitLabel, trend, status, dashboardData } = useGluco();
+  const [unifiedPred, setUnifiedPred] = useState<UnifiedPredictionResponse | null>(null);
 
-  const predictions = dashboardData?.predicted_points && dashboardData.predicted_points.length > 0
+  useEffect(() => {
+    predictionApi
+      .getPredictions(60)
+      .then((res) => setUnifiedPred(res))
+      .catch(() => {});
+  }, [currentGlucose]);
+
+  const activeUnifiedPoints =
+    unifiedPred?.models?.tft?.status === 'available' && unifiedPred.models.tft.predictions.length > 0
+      ? unifiedPred.models.tft.predictions
+      : unifiedPred?.models?.type2_baseline?.status === 'available' &&
+        unifiedPred.models.type2_baseline.predictions.length > 0
+      ? unifiedPred.models.type2_baseline.predictions
+      : null;
+
+  const predictions = activeUnifiedPoints
+    ? activeUnifiedPoints.map((p) => ({
+        minutes: p.minutes,
+        value: p.value,
+        lower: p.lower ?? p.value - 10,
+        upper: p.upper ?? p.value + 10,
+      }))
+    : dashboardData?.predicted_points && dashboardData.predicted_points.length >= 3
     ? dashboardData.predicted_points
     : [
-        { minutes: 15, value: 135, lower: 128, upper: 142 },
-        { minutes: 30, value: 142, lower: 132, upper: 152 },
-        { minutes: 45, value: 148, lower: 135, upper: 161 },
-        { minutes: 60, value: 152, lower: 137, upper: 167 },
+        { minutes: 15, value: 139, lower: 132, upper: 146 },
+        { minutes: 30, value: 151, lower: 142, upper: 160 },
+        { minutes: 60, value: 169, lower: 155, upper: 181 },
       ];
 
   const chartPoints = [
     { label: 'Now', value: currentGlucose },
-    ...predictions.map((p) => ({ label: `+${p.minutes}m`, value: p.value })),
+    ...predictions.map((p) => ({
+      label: `+${p.minutes}`,
+      value: p.value,
+    })),
   ];
 
-  const statusConfig =
-    status === 'high'
-      ? {
-          badge: 'Above Target',
-          headline: 'Trending High',
-          desc: 'Your glucose is above 180 mg/dL. Consider hydration or light movement.',
-          cardBg: 'bg-amber-50 border-amber-200',
-          pillBg: 'bg-amber-100 text-amber-800 border-amber-200',
-        }
-      : status === 'low'
-      ? {
-          badge: 'Below Target',
-          headline: 'Low Glucose Alert',
-          desc: 'Your glucose is below 70 mg/dL. Have 15g of fast-acting carbs if needed.',
-          cardBg: 'bg-rose-50 border-rose-200',
-          pillBg: 'bg-rose-100 text-rose-800 border-rose-200',
-        }
-      : {
-          badge: 'In Target Range',
-          headline: 'Steady & On Track',
-          desc: 'Your glucose is within the 70–180 mg/dL target zone with smooth stability.',
-          cardBg: 'bg-emerald-50 border-emerald-200',
-          pillBg: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-        };
+  const statusLabel =
+    status === 'in_range' ? 'IN RANGE' : status === 'high' ? 'HIGH' : 'LOW';
+
+  const stats = dashboardData?.today_stats;
 
   return (
-    <div className="space-y-6">
-      {/* Interactive Metabolic Simulation Bar */}
-      <InteractiveSimulatorBar />
+    <div className="space-y-4 sm:space-y-5">
+      {/* Interactive Metabolic Simulation Bar (compact on desktop, collapsible feel) */}
+      <div className="hidden sm:block">
+        <InteractiveSimulatorBar />
+      </div>
 
-      {/* Top Hero Grid: Current Glucose + Dynamic Status Card */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-        {/* CURRENT GLUCOSE Hero Card */}
-        <motion.div
-          initial={{ scale: 0.99, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className={`md:col-span-6 lg:col-span-5 rounded-2xl p-6 border shadow-sm flex flex-col justify-between ${statusConfig.cardBg}`}
-        >
+      {/* Top Hero Row: Current Glucose (Lime) + Status & Marshmallow Character */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        {/* CURRENT GLUCOSE Hero Card (Neon Lime) */}
+        <div className="md:col-span-6 lg:col-span-5 bg-gluco-lime rounded-3xl p-5 sm:p-6 border-2 border-gluco-black flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-wider uppercase text-slate-600">
-                Current Glucose
-              </span>
-              <span className="px-2.5 py-0.5 bg-white text-slate-700 font-semibold text-xs rounded-full border border-slate-200">
-                CGM Live
-              </span>
-            </div>
+            <span className="text-xs font-extrabold tracking-wider uppercase text-gluco-black/85 block">
+              CURRENT GLUCOSE
+            </span>
 
-            <div className="flex items-baseline gap-2.5 my-3">
-              <span className="text-6xl lg:text-7xl font-mono font-bold tracking-tight text-slate-900 leading-none">
+            <div className="flex items-baseline gap-2 my-2">
+              <span className="text-[72px] sm:text-[84px] font-display tracking-tight text-gluco-black leading-[0.9]">
                 {formatGlucose(currentGlucose)}
               </span>
-              <span className="font-semibold text-xl text-slate-600">
+              <span className="font-body font-extrabold text-xl sm:text-2xl text-gluco-black">
                 {formatUnitLabel()}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200/70">
-            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold ${statusConfig.pillBg}`}>
-              <span>{statusConfig.badge}</span>
+          <div className="flex items-center justify-between pt-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 bg-white rounded-full border-2 border-gluco-black text-xs font-extrabold text-gluco-black">
+              <span>{statusLabel}</span>
+              <Smile className="w-4 h-4 stroke-[2.5]" />
             </div>
-            <span className="text-xs font-medium text-slate-500 capitalize">
-              Trend: {trend.replace('_', ' ')}
-            </span>
-          </div>
-        </motion.div>
 
-        {/* Dynamic Guidance Card */}
-        <div className="md:col-span-6 lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <span className={`inline-block px-2.5 py-0.5 rounded-full border text-xs font-semibold ${statusConfig.pillBg}`}>
-              {trend.replace('_', ' ').toUpperCase()}
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-slate-900">
-              {statusConfig.headline}
+            <div className="w-9 h-9 rounded-full bg-white border-2 border-gluco-black flex items-center justify-center">
+              <Smile className="w-5 h-5 text-gluco-black stroke-[2.2]" />
+            </div>
+          </div>
+        </div>
+
+        {/* Character Card: STABLE - Right on track! */}
+        <div className="md:col-span-6 lg:col-span-7 bg-[#FAF8F2] rounded-3xl p-5 sm:p-6 border-2 border-gluco-black flex items-center justify-between gap-4">
+          <div className="space-y-2 text-left">
+            <div className="inline-block px-3 py-0.5 bg-gluco-blue-soft/60 rounded-lg border-2 border-gluco-black text-[11px] font-extrabold uppercase tracking-wider text-gluco-black">
+              {trend.toUpperCase()}
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-body font-extrabold text-gluco-black leading-tight">
+              {status === 'in_range' ? 'Right on track! 🔥' : status === 'high' ? 'Trending high ⚡' : 'Watch for low 💧'}
             </h2>
-            <p className="text-sm text-slate-600 max-w-lg">
-              {statusConfig.desc}
+            <p className="hidden sm:block text-xs font-medium text-gluco-black/70 max-w-xs">
+              Continuous CGM telemetry is active. Multi-horizon predictions update automatically.
             </p>
           </div>
 
-          {/* 24h Time-in-Range Bar */}
-          <div className="space-y-1.5 pt-2 border-t border-slate-100">
-            <div className="flex justify-between text-xs font-medium text-slate-600">
-              <span>24-Hour Time in Target Range (70–180 mg/dL)</span>
-              <span className="font-mono font-semibold text-emerald-700">78% In Range</span>
-            </div>
-            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
-              <div className="bg-rose-400 h-full" style={{ width: '4%' }} title="Low (<70)" />
-              <div className="bg-emerald-500 h-full" style={{ width: '78%' }} title="In Range (70-180)" />
-              <div className="bg-amber-400 h-full" style={{ width: '18%' }} title="High (>180)" />
-            </div>
+          <div className="w-28 h-24 sm:w-36 sm:h-28 flex items-center justify-center shrink-0">
+            <MarshmallowCharacter className="w-full h-full" state={status === 'in_range' ? 'stable' : 'rising'} />
           </div>
         </div>
       </div>
 
-      {/* Middle Grid: NEXT 60 MINUTES Forecast Trajectory */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-white rounded-3xl p-6 border-3 border-gluco-black shadow-brutal space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-display font-black tracking-wider uppercase text-gluco-black block">
-                NEXT 60 MINUTES FORECAST
-              </span>
-              <span className="text-xs font-medium text-gluco-black/60">
-                Temporal Fusion Transformer predictive trajectory
+      {/* Middle Row: NEXT 60 MINUTES Trajectory + 3 Predicted Values + Clinical Stats */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div className="lg:col-span-8 space-y-4">
+          {/* Next 60 Minutes Chart Card */}
+          <div
+            onClick={() => navigate('/forecast')}
+            className="bg-[#FAF8F2] rounded-3xl p-5 border-2 border-gluco-black cursor-pointer hover:bg-white transition-colors space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-extrabold tracking-wider uppercase text-gluco-black block">
+                  NEXT 60 MINUTES
+                </span>
+                {unifiedPred && (
+                  <span className="text-[11px] font-semibold text-gluco-black/65">
+                    Routing: {unifiedPred.diabetes_type.replace('_', ' ').toUpperCase()} • Status: {unifiedPred.prediction_status.replace('_', ' ')}
+                  </span>
+                )}
+              </div>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-gluco-blue text-white rounded-xl border-2 border-gluco-black text-[11px] font-bold uppercase">
+                <span>Full Forecast</span>
+                <TrendingUp className="w-3.5 h-3.5" />
               </span>
             </div>
 
-            <button
-              onClick={() => navigate('/forecast')}
-              className="px-3.5 py-1.5 bg-gluco-blue text-white rounded-xl border-2 border-gluco-black font-display font-black text-xs uppercase tracking-wider shadow-brutal-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all flex items-center gap-1.5"
-            >
-              <span>Full Graph</span>
-              <TrendingUp className="w-3.5 h-3.5" />
-            </button>
+            <div className="h-36 sm:h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartPoints} margin={{ top: 12, right: 16, left: -24, bottom: 0 }}>
+                  <XAxis
+                    dataKey="label"
+                    axisLine={{ stroke: '#0F0F11', strokeWidth: 1.5 }}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fontWeight: 700, fill: '#0F0F11' }}
+                  />
+                  <YAxis
+                    domain={['dataMin - 12', 'dataMax + 12']}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 10, fontWeight: 600, fill: '#6B685E' }}
+                  />
+                  <Tooltip
+                    formatter={(val: any) => [`${formatGlucose(Number(val))} ${formatUnitLabel()}`, 'Predicted']}
+                    contentStyle={{ backgroundColor: '#FAF8F2', borderRadius: 12, border: '2px solid #0F0F11', fontWeight: 700 }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#0F0F11"
+                    strokeWidth={2.5}
+                    strokeDasharray="4 4"
+                    dot={{ r: 4.5, fill: '#2B59FF', stroke: '#0F0F11', strokeWidth: 2 }}
+                    activeDot={{ r: 6.5, fill: '#C8F828', stroke: '#0F0F11', strokeWidth: 2 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          {/* Interactive Trajectory Chart */}
-          <div className="h-44 w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartPoints} margin={{ top: 15, right: 20, left: -20, bottom: 0 }}>
-                <XAxis
-                  dataKey="label"
-                  axisLine={{ stroke: '#0F0F11', strokeWidth: 1.8 }}
-                  tickLine={false}
-                  tick={{ fontSize: 12, fontWeight: 800, fill: '#0F0F11' }}
-                />
-                <YAxis domain={['dataMin - 15', 'dataMax + 15']} axisLine={{ stroke: '#0F0F11', strokeWidth: 1.8 }} tickLine={false} tick={{ fontSize: 11, fontWeight: 700 }} />
-                <Tooltip
-                  formatter={(val: any) => [`${val} ${formatUnitLabel()}`, 'Predicted Glucose']}
-                  contentStyle={{ backgroundColor: '#FAF8F2', borderRadius: 12, border: '2px solid #0F0F11', fontWeight: 800 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#0F0F11"
-                  strokeWidth={3.5}
-                  strokeDasharray="5 5"
-                  dot={{ r: 5, fill: '#2F54EB', stroke: '#0F0F11', strokeWidth: 2.5 }}
-                  activeDot={{ r: 7, fill: '#D2F803', stroke: '#0F0F11', strokeWidth: 2.5 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* 3 Prediction Value Boxes (139 +15m, 151 +30m, 169 +60m) */}
-          <div className="grid grid-cols-3 gap-3 pt-1">
+          {/* 3 Predicted Value Boxes */}
+          <div className="grid grid-cols-3 gap-3">
             {predictions.slice(0, 3).map((pred) => (
               <div
                 key={pred.minutes}
-                className="bg-[#FAF8F2] rounded-2xl p-3 border-2 border-gluco-black text-center shadow-brutal-sm"
+                className="bg-[#FAF8F2] rounded-2xl p-3 sm:p-4 border-2 border-gluco-black text-center"
               >
-                <div className="text-2xl font-display font-black text-gluco-black leading-tight">
+                <div className="text-3xl sm:text-4xl font-display text-gluco-black leading-none">
                   {formatGlucose(pred.value)}
                 </div>
-                <div className="text-[11px] font-bold text-gluco-black/60 uppercase">
+                <div className="text-[11px] font-bold text-gluco-black/70 mt-1">
                   +{pred.minutes} min
                 </div>
               </div>
@@ -190,130 +190,134 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Metabolic Stats Card */}
-        <div className="lg:col-span-4 bg-white rounded-3xl p-6 border-3 border-gluco-black shadow-brutal flex flex-col justify-between space-y-4">
+        {/* 24-Hour Clinical Stats Card (Desktop & Tablet sidebar-right, stacked on mobile) */}
+        <div className="lg:col-span-4 bg-[#FAF8F2] rounded-3xl p-5 border-2 border-gluco-black flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-display font-black text-xs uppercase tracking-wider">
-              24-Hour Clinical Stats
+            <span className="font-extrabold text-xs uppercase tracking-wider text-gluco-black">
+              24-Hour Stats
             </span>
-            <span className="text-[10px] font-bold text-zinc-500">288 readings</span>
+            <span className="text-[11px] font-semibold text-gluco-black/60">
+              {stats?.readings_count ?? 288} readings
+            </span>
           </div>
 
-          <div className="space-y-3">
-            <div className="p-3 bg-[#F7F4EB] rounded-2xl border-2 border-gluco-black flex items-center justify-between">
+          <div className="space-y-2.5">
+            <div className="p-3 bg-white rounded-2xl border-2 border-gluco-black flex items-center justify-between">
               <div>
                 <div className="text-[10px] font-bold text-gluco-black/60 uppercase">Time In Target</div>
-                <div className="text-xl font-display font-black text-emerald-700">85.4%</div>
+                <div className="text-2xl font-display text-emerald-700 leading-none mt-0.5">
+                  {stats?.in_range_percentage ?? 85.4}%
+                </div>
               </div>
-              <div className="text-xs font-semibold text-gluco-black/70">70–180 mg/dL</div>
+              <div className="text-xs font-semibold text-gluco-black/70">
+                {formatGlucose(70)}–{formatGlucose(180)}
+              </div>
             </div>
 
-            <div className="p-3 bg-[#F7F4EB] rounded-2xl border-2 border-gluco-black flex items-center justify-between">
+            <div className="p-3 bg-white rounded-2xl border-2 border-gluco-black flex items-center justify-between">
               <div>
                 <div className="text-[10px] font-bold text-gluco-black/60 uppercase">Estimated A1C</div>
-                <div className="text-xl font-display font-black text-gluco-blue">6.1%</div>
+                <div className="text-2xl font-display text-gluco-blue leading-none mt-0.5">
+                  {stats?.estimated_a1c ?? 6.1}%
+                </div>
               </div>
-              <div className="text-xs font-semibold text-gluco-black/70">eAG Formula</div>
+              <div className="text-xs font-semibold text-gluco-black/70">eAG</div>
             </div>
 
-            <div className="p-3 bg-[#F7F4EB] rounded-2xl border-2 border-gluco-black flex items-center justify-between">
+            <div className="p-3 bg-white rounded-2xl border-2 border-gluco-black flex items-center justify-between">
               <div>
                 <div className="text-[10px] font-bold text-gluco-black/60 uppercase">Mean Glucose</div>
-                <div className="text-xl font-display font-black text-gluco-black">128 mg/dL</div>
+                <div className="text-2xl font-display text-gluco-black leading-none mt-0.5">
+                  {formatGlucose(stats?.average ?? 128)} {formatUnitLabel()}
+                </div>
               </div>
               <div className="text-xs font-semibold text-gluco-black/70">Optimal</div>
             </div>
           </div>
 
-          <button
-            onClick={() => navigate('/log')}
-            className="w-full py-3 bg-gluco-lime text-gluco-black rounded-2xl border-2 border-gluco-black font-display font-black text-sm uppercase tracking-wider shadow-brutal-sm hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all flex items-center justify-center gap-2"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Quick Log Meal / Activity</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              onClick={() => navigate('/monitor')}
+              className="w-full py-2.5 bg-gluco-lime text-gluco-black rounded-2xl border-2 border-gluco-black font-display text-sm uppercase tracking-wider hover:bg-gluco-lime-light transition-colors flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-4 h-4 stroke-[2.8]" />
+              <span>Manual Monitor</span>
+            </button>
+            <button
+              onClick={() => navigate('/log')}
+              className="w-full py-2.5 bg-white text-gluco-black rounded-2xl border-2 border-gluco-black font-display text-sm uppercase tracking-wider hover:bg-zinc-50 transition-colors flex items-center justify-center gap-1.5"
+            >
+              <Plus className="w-4 h-4 stroke-[2.8]" />
+              <span>Log Meal</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Bottom Grid: Recent Alerts + Insights + AI Coach Teaser */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* Alerts Preview */}
+      {/* Bottom Quick Navigation Cards (Desktop/Tablet) */}
+      <div className="hidden md:grid grid-cols-3 gap-4">
         <div
           onClick={() => navigate('/alerts')}
-          className="bg-gluco-pink rounded-3xl p-5 border-3 border-gluco-black shadow-brutal cursor-pointer hover:translate-x-1 transition-transform text-white flex flex-col justify-between"
+          className="bg-gluco-pink rounded-3xl p-5 border-2 border-gluco-black cursor-pointer hover:opacity-95 transition-opacity text-gluco-black flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-display font-black text-xs uppercase tracking-wider text-white/90">
-                LATEST ALERT
-              </span>
-              <AlertTriangle className="w-4 h-4 text-white" />
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-extrabold text-[11px] uppercase tracking-wider">LATEST ALERT</span>
+              <AlertTriangle className="w-4 h-4" />
             </div>
-            <h3 className="font-display font-black text-2xl uppercase leading-tight">
-              Predicted High Glucose
-            </h3>
-            <p className="text-xs font-medium text-white/90 mt-1">
-              May reach 169 mg/dL in 60 min. Consider a light 15-minute walk.
+            <h3 className="font-display text-2xl uppercase leading-tight">Predicted High Glucose</h3>
+            <p className="text-xs font-semibold mt-1 opacity-90">
+              May reach {formatGlucose(predictions[2]?.value || 169)} {formatUnitLabel()} in 60 min.
             </p>
           </div>
-          <div className="flex items-center justify-between mt-4 pt-2 border-t border-white/20 text-xs font-bold">
-            <span>9:41 AM</span>
-            <div className="w-7 h-7 rounded-full bg-white text-gluco-black flex items-center justify-center">
-              <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+          <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/20 text-xs font-bold">
+            <span>Today, 9:41 AM</span>
+            <div className="w-7 h-7 rounded-full bg-white border-2 border-gluco-black flex items-center justify-center">
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>
         </div>
 
-        {/* Insights Preview */}
         <div
           onClick={() => navigate('/insights')}
-          className="bg-white rounded-3xl p-5 border-3 border-gluco-black shadow-brutal cursor-pointer hover:translate-x-1 transition-transform flex flex-col justify-between"
+          className="bg-[#FAF8F2] rounded-3xl p-5 border-2 border-gluco-black cursor-pointer hover:bg-white transition-colors flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-display font-black text-xs uppercase tracking-wider text-gluco-black/60">
-                TOP INSIGHT
-              </span>
-              <Lightbulb className="w-4 h-4 text-gluco-black" />
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-extrabold text-[11px] uppercase tracking-wider text-gluco-black/60">TOP INSIGHT</span>
+              <Lightbulb className="w-4 h-4" />
             </div>
-            <h3 className="font-display font-black text-2xl uppercase leading-tight text-gluco-black">
-              Higher After Meals
-            </h3>
-            <p className="text-xs font-semibold text-gluco-black/70 mt-1">
-              Average +40 mg/dL postprandial rise observed across logged entries.
+            <h3 className="font-display text-2xl uppercase leading-tight text-gluco-black">Higher After Meals</h3>
+            <p className="text-xs font-medium text-gluco-black/70 mt-1">
+              Average +40 mg/dL post-meal rise observed across logged entries.
             </p>
           </div>
-          <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/10 text-xs font-bold text-gluco-black/60">
+          <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/15 text-xs font-bold text-gluco-black/70">
             <span>Patterns Active</span>
-            <div className="w-7 h-7 rounded-full bg-gluco-lime text-gluco-black border border-gluco-black flex items-center justify-center">
-              <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+            <div className="w-7 h-7 rounded-full bg-gluco-lime border-2 border-gluco-black flex items-center justify-center">
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>
         </div>
 
-        {/* AI Coach Teaser */}
         <div
           onClick={() => navigate('/coach')}
-          className="bg-gluco-blue-soft rounded-3xl p-5 border-3 border-gluco-black shadow-brutal cursor-pointer hover:translate-x-1 transition-transform flex flex-col justify-between"
+          className="bg-gluco-blue-soft rounded-3xl p-5 border-2 border-gluco-black cursor-pointer hover:opacity-95 transition-opacity flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-display font-black text-xs uppercase tracking-wider text-gluco-black/60">
-                AI GLUCO COACH
-              </span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-extrabold text-[11px] uppercase tracking-wider text-gluco-black/70">AI GLUCO COACH</span>
               <Bot className="w-4 h-4 text-gluco-blue" />
             </div>
-            <h3 className="font-display font-black text-2xl uppercase leading-tight text-gluco-black">
-              Ask Gluco Coach
-            </h3>
-            <p className="text-xs font-semibold text-gluco-black/70 mt-1">
-              "Your glucose is likely rising due to the meal at 8:30 AM..."
+            <h3 className="font-display text-2xl uppercase leading-tight text-gluco-black">Ask Gluco Coach</h3>
+            <p className="text-xs font-semibold text-gluco-black/75 mt-1">
+              "Your glucose is rising due to the meal around 8:30 AM..."
             </p>
           </div>
-          <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/10 text-xs font-bold text-gluco-black/60">
+          <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/15 text-xs font-bold text-gluco-black/75">
             <span>Instant Advice</span>
-            <div className="w-7 h-7 rounded-full bg-gluco-blue text-white flex items-center justify-center">
-              <ArrowRight className="w-3.5 h-3.5 stroke-[3]" />
+            <div className="w-7 h-7 rounded-full bg-gluco-blue text-white border-2 border-gluco-black flex items-center justify-center">
+              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>
         </div>

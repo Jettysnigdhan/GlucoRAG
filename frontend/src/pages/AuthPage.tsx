@@ -30,110 +30,112 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between px-6 py-6 bg-[#F7F4EB] min-h-[750px]">
-      {/* Top Header */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate('/')}
-          className="text-4xl font-display font-black tracking-tight text-gluco-black uppercase"
-        >
-          GLUCO
-        </button>
-        <button
-          onClick={() => setIsRegister(!isRegister)}
-          className="text-xs font-bold font-display uppercase tracking-wider text-gluco-blue hover:underline"
-        >
-          {isRegister ? 'Already have an account?' : 'New to Gluco?'}
-        </button>
-      </div>
-
-      <div className="my-auto py-2 space-y-4">
-        <div className="flex justify-center -mb-2">
-          <BlueBlobCharacter variant="avatar" />
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-4">
+      <div className="w-full max-w-md bg-[#FAF8F2] rounded-3xl border-2 border-gluco-black p-6 sm:p-8 space-y-5">
+        {/* Top Header */}
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => navigate('/')}
+            className="text-3xl font-display tracking-tight text-gluco-black uppercase"
+          >
+            GLUCO
+          </button>
+          <button
+            onClick={() => setIsRegister(!isRegister)}
+            className="text-xs font-extrabold uppercase tracking-wider text-gluco-blue hover:underline"
+          >
+            {isRegister ? 'Already have an account?' : 'New to Gluco?'}
+          </button>
         </div>
 
-        <div className="text-center space-y-1">
-          <h2 className="text-3xl font-display font-black tracking-tight text-gluco-black uppercase">
-            {isRegister ? 'Join GLUCO' : 'Welcome Back'}
-          </h2>
-          <p className="text-xs font-medium text-gluco-black/70">
-            {isRegister ? 'Create your profile to start monitoring' : 'Sign in to access your continuous CGM stream'}
-          </p>
-        </div>
-
-        {error && (
-          <div className="p-3 bg-red-100 border-2 border-red-500 rounded-xl text-xs font-bold text-red-800">
-            {error}
+        <div className="space-y-4">
+          <div className="flex justify-center">
+            <BlueBlobCharacter variant="avatar" />
           </div>
-        )}
 
-        {/* Demo Credentials Helper Pill */}
-        <div className="bg-[#FAF8F2] p-2.5 rounded-xl border-2 border-gluco-black/30 text-[11px] text-center font-medium">
-          <span className="font-bold text-gluco-black">Quick Demo Login: </span>
-          <span className="font-mono text-zinc-600">alex@gluco.health / password123</span>
-        </div>
+          <div className="text-center space-y-1">
+            <h2 className="text-3xl font-display tracking-tight text-gluco-black uppercase">
+              {isRegister ? 'Join GLUCO' : 'Welcome Back'}
+            </h2>
+            <p className="text-xs font-medium text-gluco-black/70">
+              {isRegister ? 'Create your profile to start monitoring' : 'Sign in to access your continuous CGM stream'}
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {isRegister && (
+          {error && (
+            <div className="p-3 bg-red-100 border-2 border-red-500 rounded-xl text-xs font-bold text-red-800">
+              {error}
+            </div>
+          )}
+
+          {/* Demo Credentials Helper Pill */}
+          <div className="bg-white p-2.5 rounded-xl border-2 border-gluco-black/30 text-[11px] text-center font-medium">
+            <span className="font-bold text-gluco-black">Quick Demo Login: </span>
+            <span className="font-mono text-zinc-600">alex@gluco.health / password123</span>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+            {isRegister && (
+              <div>
+                <label className="block text-xs font-extrabold uppercase tracking-wider mb-1">Full Name</label>
+                <div className="relative flex items-center">
+                  <User className="absolute left-3 w-4 h-4 text-gluco-black/50" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Alex"
+                    className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border-2 border-gluco-black font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-gluco-blue"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
-              <label className="block text-xs font-display font-bold uppercase tracking-wider mb-1">Full Name</label>
+              <label className="block text-xs font-extrabold uppercase tracking-wider mb-1">Email</label>
               <div className="relative flex items-center">
-                <User className="absolute left-3 w-4 h-4 text-gluco-black/50" />
+                <Mail className="absolute left-3 w-4 h-4 text-gluco-black/50" />
                 <input
-                  type="text"
+                  type="email"
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Alex"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="alex@gluco.health"
                   className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border-2 border-gluco-black font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-gluco-blue"
                 />
               </div>
             </div>
-          )}
 
-          <div>
-            <label className="block text-xs font-display font-bold uppercase tracking-wider mb-1">Email</label>
-            <div className="relative flex items-center">
-              <Mail className="absolute left-3 w-4 h-4 text-gluco-black/50" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="alex@gluco.health"
-                className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border-2 border-gluco-black font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-gluco-blue"
-              />
+            <div>
+              <label className="block text-xs font-extrabold uppercase tracking-wider mb-1">Password</label>
+              <div className="relative flex items-center">
+                <Lock className="absolute left-3 w-4 h-4 text-gluco-black/50" />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border-2 border-gluco-black font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-gluco-blue"
+                />
+              </div>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-display font-bold uppercase tracking-wider mb-1">Password</label>
-            <div className="relative flex items-center">
-              <Lock className="absolute left-3 w-4 h-4 text-gluco-black/50" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2.5 bg-white rounded-xl border-2 border-gluco-black font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-gluco-blue"
-              />
-            </div>
-          </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full mt-2 bg-gluco-black text-white py-3.5 rounded-2xl border-2 border-gluco-black font-display text-lg uppercase tracking-wider hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2"
+            >
+              <span>{isLoading ? 'Authenticating...' : isRegister ? 'Create Account' : 'Sign In'}</span>
+              <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+            </button>
+          </form>
+        </div>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full mt-2 bg-gluco-black text-white py-3.5 rounded-2xl border-2 border-gluco-black font-display font-black text-base uppercase tracking-wider shadow-brutal hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none transition-all flex items-center justify-center gap-2"
-          >
-            <span>{isLoading ? 'Authenticating...' : isRegister ? 'Create Account' : 'Sign In'}</span>
-            <ArrowRight className="w-5 h-5 stroke-[2.5]" />
-          </button>
-        </form>
-      </div>
-
-      <div className="text-center text-[11px] text-gluco-black/60 font-medium">
-        Secured with bcrypt password hashing and JWT access tokens.
+        <div className="text-center text-[11px] text-gluco-black/60 font-medium">
+          Secured with bcrypt password hashing and JWT access tokens.
+        </div>
       </div>
     </div>
   );

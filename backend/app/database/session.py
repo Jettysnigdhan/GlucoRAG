@@ -37,10 +37,22 @@ def get_db():
         db.close()
 
 def init_db():
+    from sqlalchemy import inspect, text
     from app.models import (
         User, Profile, Device, GlucoseReading, GlucosePrediction,
         Meal, Activity, Note, Alert, Insight, CoachMessage,
         EducationContent, NotificationPreference, UserSetting, RefreshToken
     )
     Base.metadata.create_all(bind=engine)
+    # Lightweight column migration for existing SQLite databases
+    try:
+        inspector = inspect(engine)
+        cols = {c["name"] for c in inspector.get_columns("glucose_readings")}
+        with engine.begin() as conn:
+            if "notes" not in cols:
+                conn.execute(text("ALTER TABLE glucose_readings ADD COLUMN notes TEXT"))
+            if "context" not in cols:
+                conn.execute(text("ALTER TABLE glucose_readings ADD COLUMN context VARCHAR(50)"))
+    except Exception as exc:
+        logger.warning(f"Column check/migration skipped: {exc}")
     logger.info("Database tables initialized.")

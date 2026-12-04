@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Bell, ArrowUpRight, ArrowDownLeft, ArrowDown, ArrowRight, Check, Plus, AlertCircle } from 'lucide-react';
+import { Bell, ArrowUpRight, ArrowDownLeft, ArrowDown, ArrowRight, Check, AlertCircle } from 'lucide-react';
 import { alertsApi } from '../api/services';
 import { Alert } from '../types';
 
@@ -9,10 +8,11 @@ export const AlertsPage: React.FC = () => {
   const [alerts, setAlerts] = useState<Alert[]>([]);
 
   useEffect(() => {
-    alertsApi.getAlerts(filter)
-      .then(res => setAlerts(res))
+    alertsApi
+      .getAlerts(filter)
+      .then((res) => setAlerts(res))
       .catch(() => {
-        setAlerts([
+        const demo: Alert[] = [
           {
             id: 1,
             type: 'predicted_high',
@@ -21,7 +21,7 @@ export const AlertsPage: React.FC = () => {
             value: 128,
             predicted_value: 169,
             is_read: false,
-            timestamp: 'Today, 9:41 AM'
+            timestamp: 'Today, 9:41 AM',
           },
           {
             id: 2,
@@ -30,7 +30,7 @@ export const AlertsPage: React.FC = () => {
             message: 'Your glucose is within your target range.',
             value: 118,
             is_read: true,
-            timestamp: 'Today, 7:12 AM'
+            timestamp: 'Today, 7:12 AM',
           },
           {
             id: 3,
@@ -39,19 +39,24 @@ export const AlertsPage: React.FC = () => {
             message: 'Your glucose dropped below 70 mg/dL.',
             value: 68,
             is_read: true,
-            timestamp: 'Yesterday, 11:03 PM'
-          }
-        ]);
+            timestamp: 'Yesterday, 11:03 PM',
+          },
+        ];
+        setAlerts(
+          filter === 'all'
+            ? demo
+            : demo.filter((a) => (filter === 'high' ? a.type.includes('high') : a.type.includes('low')))
+        );
       });
   }, [filter]);
 
   const markRead = async (id: number) => {
     try {
       await alertsApi.markAsRead(id);
-      setAlerts(prev => prev.map(a => a.id === id ? { ...a, is_read: true } : a));
     } catch (e) {
-      setAlerts(prev => prev.map(a => a.id === id ? { ...a, is_read: true } : a));
+      // offline fallback
     }
+    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, is_read: true } : a)));
   };
 
   const triggerTestAlert = () => {
@@ -63,119 +68,102 @@ export const AlertsPage: React.FC = () => {
       value: 165,
       predicted_value: 195,
       is_read: false,
-      timestamp: 'Just now'
+      timestamp: 'Just now',
     };
-    setAlerts(prev => [testAlert, ...prev]);
+    setAlerts((prev) => [testAlert, ...prev]);
   };
 
   const getCardStyle = (type: string) => {
     switch (type) {
       case 'predicted_high':
       case 'high':
-        return {
-          bg: 'bg-gluco-pink',
-          text: 'text-white',
-          iconBg: 'bg-white/20',
-          icon: ArrowUpRight,
-        };
+        return { bg: 'bg-gluco-pink', icon: ArrowUpRight };
       case 'back_in_range':
-        return {
-          bg: 'bg-gluco-lime',
-          text: 'text-gluco-black',
-          iconBg: 'bg-black/10',
-          icon: ArrowDownLeft,
-        };
+        return { bg: 'bg-gluco-lime', icon: ArrowDownLeft };
       case 'low':
       case 'predicted_low':
       default:
-        return {
-          bg: 'bg-gluco-blue-soft',
-          text: 'text-gluco-black',
-          iconBg: 'bg-black/10',
-          icon: ArrowDown,
-        };
+        return { bg: 'bg-gluco-blue-soft', icon: ArrowDown };
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tight text-gluco-black uppercase leading-none">
-            SAFETY & ALERTS
-          </h1>
-          <p className="text-sm font-medium text-gluco-black/70 mt-1">
-            Real-time threshold notifications and forward-looking predictions
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-4xl sm:text-5xl font-display tracking-tight text-gluco-black uppercase leading-none">
+          ALERTS
+        </h1>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={triggerTestAlert}
-            className="px-4 py-2 bg-gluco-yellow rounded-xl border-2 border-gluco-black font-display font-bold text-xs uppercase shadow-brutal-sm hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center gap-1.5"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-gluco-yellow rounded-xl border-2 border-gluco-black font-bold text-xs uppercase hover:opacity-90"
           >
             <AlertCircle className="w-4 h-4" />
             <span>Simulate Alert</span>
           </button>
+          <div className="w-10 h-10 rounded-full bg-white border-2 border-gluco-black flex items-center justify-center">
+            <Bell className="w-5 h-5 text-gluco-black stroke-[2.2]" />
+          </div>
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2">
+      {/* Segmented Filter Tabs: All | High | Low */}
+      <div className="grid grid-cols-3 bg-[#FAF8F2] p-1 rounded-2xl border-2 border-gluco-black w-full sm:max-w-md">
         {(['all', 'high', 'low'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setFilter(tab)}
-            className={`px-6 py-2 rounded-2xl border-2 border-gluco-black font-display font-black text-xs uppercase tracking-wider transition-all ${
-              filter === tab
-                ? 'bg-gluco-black text-white shadow-brutal-sm'
-                : 'bg-white text-gluco-black hover:bg-zinc-50'
+            className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+              filter === tab ? 'bg-gluco-black text-white' : 'text-gluco-black hover:bg-black/5'
             }`}
           >
-            {tab.charAt(0).toUpperCase() + tab.slice(1)} Alerts
+            {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
 
       {/* Alert Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {alerts.map((al, idx) => {
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {alerts.length === 0 ? (
+          <div className="col-span-full bg-[#FAF8F2] rounded-3xl p-8 border-2 border-gluco-black text-center text-sm font-semibold text-gluco-black/70">
+            No {filter === 'all' ? '' : `${filter} `}alerts at the moment.
+          </div>
+        ) : (
+          alerts.map((al, idx) => {
           const style = getCardStyle(al.type);
           const Icon = style.icon;
 
           return (
-            <motion.div
+            <div
               key={al.id || idx}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08 * idx }}
-              className={`${style.bg} rounded-3xl p-6 border-3 border-gluco-black shadow-brutal flex flex-col justify-between relative overflow-hidden`}
+              className={`${style.bg} rounded-3xl p-5 border-2 border-gluco-black flex flex-col justify-between text-gluco-black`}
             >
               <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className={`w-10 h-10 rounded-xl border border-black/40 flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
-                    <Icon className="w-5 h-5 stroke-[3]" />
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-full bg-gluco-black text-white flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5 stroke-[2.5]" />
                   </div>
                   {!al.is_read && (
-                    <span className="px-2 py-0.5 bg-gluco-black text-white rounded text-[10px] font-display font-bold uppercase">
-                      Unread
+                    <span className="px-2 py-0.5 bg-gluco-black text-white rounded-md text-[10px] font-extrabold uppercase">
+                      New
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <h3 className={`font-display font-black text-2xl tracking-wide uppercase leading-tight ${style.text}`}>
+                  <h3 className="font-body font-extrabold text-lg leading-tight">
                     {al.title}
                   </h3>
-                  <p className={`text-xs font-semibold mt-1 leading-snug ${style.text === 'text-white' ? 'text-white/90' : 'text-gluco-black/80'}`}>
+                  <p className="text-xs sm:text-sm font-medium text-gluco-black/85 mt-1 leading-snug">
                     {al.message}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between mt-6 pt-3 border-t border-black/20">
-                <span className={`text-xs font-mono font-bold ${style.text === 'text-white' ? 'text-white/80' : 'text-gluco-black/70'}`}>
+              <div className="flex items-center justify-between mt-5 pt-2">
+                <span className="text-xs font-semibold text-gluco-black/75">
                   {typeof al.timestamp === 'string' && al.timestamp.includes('T')
                     ? new Date(al.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                     : al.timestamp}
@@ -183,16 +171,20 @@ export const AlertsPage: React.FC = () => {
 
                 <button
                   onClick={() => markRead(al.id)}
-                  className="px-3 py-1.5 rounded-xl bg-white text-gluco-black border-2 border-gluco-black shadow-brutal-sm font-display font-black text-xs uppercase hover:bg-zinc-100 flex items-center gap-1"
-                  title="Acknowledge alert"
+                  className="w-8 h-8 rounded-full bg-white/70 hover:bg-white border-2 border-gluco-black flex items-center justify-center transition-colors"
+                  title={al.is_read ? 'Acknowledged' : 'Acknowledge alert'}
                 >
-                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  <span>{al.is_read ? 'Read' : 'Acknowledge'}</span>
+                  {al.is_read ? (
+                    <Check className="w-4 h-4 stroke-[2.8]" />
+                  ) : (
+                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  )}
                 </button>
               </div>
-            </motion.div>
+            </div>
           );
-        })}
+          })
+        )}
       </div>
     </div>
   );

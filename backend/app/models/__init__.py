@@ -85,7 +85,9 @@ class GlucoseReading(Base):
     timestamp = Column(DateTime(timezone=True), index=True, default=utc_now)
     trend = Column(String(50), default="stable")  # rising_fast, rising, stable, falling, falling_fast
     status = Column(String(50), default="in_range")  # in_range, high, low
-    source = Column(String(50), default="cgm_simulation")  # cgm_simulation, manual, hardware
+    source = Column(String(50), default="cgm_simulation")  # cgm_simulation, manual, hardware, pdf_import
+    notes = Column(Text, nullable=True)
+    context = Column(String(50), nullable=True)  # fasting, before_meal, after_meal, bedtime, other
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     user = relationship("User", back_populates="glucose_readings")

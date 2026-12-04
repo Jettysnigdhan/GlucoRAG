@@ -49,6 +49,19 @@ class ApiClient {
     return response.json();
   }
 
+  async put<T>(path: string, body: any): Promise<T> {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.detail || `PUT ${path} failed: ${response.status}`);
+    }
+    return response.json();
+  }
+
   async del<T>(path: string): Promise<T> {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'DELETE',
@@ -56,6 +69,27 @@ class ApiClient {
     });
     if (!response.ok) {
       throw new Error(`DELETE ${path} failed: ${response.status}`);
+    }
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    return response.json();
+  }
+
+  async postForm<T>(path: string, formData: FormData): Promise<T> {
+    const headers: Record<string, string> = {};
+    const token = localStorage.getItem('gluco_token');
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.detail || `POST ${path} failed: ${response.status}`);
     }
     return response.json();
   }

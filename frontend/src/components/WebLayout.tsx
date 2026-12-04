@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, TrendingUp, ClipboardList, BarChart2, User, Bell, Settings,
-  Radio, BookOpen, Bot, Shield, Smartphone, Menu, X, ArrowUpRight,
-  RefreshCw, CheckCircle2, ChevronRight, Sparkles
+  Radio, BookOpen, Bot, ChevronLeft, ChevronRight, Activity
 } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
 import { useAuth } from '../store/AuthContext';
-import { BlueBlobCharacter } from './Characters/BlueBlobCharacter';
+import { BottomNav } from './BottomNav';
 
 interface Props {
   children: React.ReactNode;
@@ -16,240 +15,280 @@ interface Props {
 export const WebLayout: React.FC<Props> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentGlucose, formatGlucose, formatUnitLabel, unit, setUnit, trend, status, unreadAlertCount, deviceConnected } = useGluco();
+  const {
+    currentGlucose,
+    formatGlucose,
+    formatUnitLabel,
+    unit,
+    setUnit,
+    trend,
+    status,
+    unreadAlertCount,
+    deviceConnected,
+  } = useGluco();
   const { user } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const navLinks = [
     { label: 'Dashboard', path: '/dashboard', icon: Home, badge: null },
+    { label: 'Glucose Monitor', path: '/monitor', icon: Activity, badge: 'Manual' },
     { label: 'Forecast', path: '/forecast', icon: TrendingUp, badge: '60m' },
-    { label: 'Log & Meals', path: '/log', icon: ClipboardList, badge: null },
     { label: 'Insights', path: '/insights', icon: BarChart2, badge: null },
     { label: 'Alerts', path: '/alerts', icon: Bell, badge: unreadAlertCount > 0 ? `${unreadAlertCount}` : null },
+    { label: 'Log', path: '/log', icon: ClipboardList, badge: null },
     { label: 'AI Coach', path: '/coach', icon: Bot, badge: 'AI' },
     { label: 'Learn', path: '/learn', icon: BookOpen, badge: null },
-    { label: 'Connect CGM', path: '/connect-cgm', icon: Radio, badge: deviceConnected ? 'Live' : 'Off' },
     { label: 'Profile', path: '/profile', icon: User, badge: null },
     { label: 'Settings', path: '/settings', icon: Settings, badge: null },
+    { label: 'Connect CGM', path: '/devices', icon: Radio, badge: deviceConnected ? 'Live' : 'Off' },
   ];
 
+  const firstName = (user?.full_name || user?.name || 'Alex').split(' ')[0].toUpperCase();
+  const isDashboard = location.pathname === '/dashboard';
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-body flex flex-col antialiased">
-      {/* Top Global Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm px-4 lg:px-8 py-3 flex items-center justify-between">
-        {/* Brand & Landing Link */}
+    <div className="min-h-screen bg-[#F5F2E8] text-gluco-black font-body flex flex-col antialiased">
+      {/* Desktop & Tablet Top Bar (hidden on mobile <768px) */}
+      <header className="hidden md:flex sticky top-0 z-40 bg-[#FAF8F2] border-b-2 border-gluco-black px-5 lg:px-7 py-2.5 items-center justify-between">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-xl border border-slate-200 bg-white text-slate-700"
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-
-          <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/dashboard')}
             className="flex items-center gap-2 group text-left"
           >
-            <span className="text-2xl font-display font-extrabold tracking-tight text-slate-900 leading-none group-hover:text-teal-700 transition-colors">
-              GLUCO
-            </span>
-            <span className="hidden sm:inline-block px-2.5 py-0.5 bg-teal-50 text-teal-700 text-[11px] font-semibold rounded-full border border-teal-200">
-              Care Platform
+            <span className="text-3xl font-display tracking-tight text-gluco-black uppercase leading-none group-hover:text-gluco-blue transition-colors">
+              GLUCO<span className="text-xs font-body font-bold align-top ml-0.5">®</span>
             </span>
           </button>
+          <span className="px-2.5 py-0.5 bg-gluco-lime text-[11px] font-bold uppercase rounded-lg border-2 border-gluco-black">
+            GOOD MORNING {firstName} !
+          </span>
         </div>
 
-        {/* Live Glucose Ticker (Center Desktop) */}
-        <div className="hidden md:flex items-center gap-3 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-200">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="text-xs font-medium text-slate-500">
-              Live Sensor
-            </span>
-          </div>
-
-          <div className="flex items-baseline gap-1">
-            <span className="text-lg font-mono font-bold text-slate-900 leading-none">
+        {/* Live Glucose Ticker */}
+        <div className="flex items-center gap-2.5 px-3.5 py-1.5 bg-white rounded-2xl border-2 border-gluco-black">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wide text-gluco-black/70">
+            CGM Live
+          </span>
+          <div className="flex items-baseline gap-1 pl-1 border-l border-gluco-black/20">
+            <span className="text-xl font-display text-gluco-black leading-none">
               {formatGlucose(currentGlucose)}
             </span>
-            <span className="text-xs font-medium text-slate-500">
+            <span className="text-[11px] font-bold text-gluco-black/60">
               {formatUnitLabel()}
             </span>
           </div>
-
-          <div className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-            status === 'in_range'
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              : status === 'high'
-              ? 'bg-amber-50 text-amber-700 border-amber-200'
-              : 'bg-rose-50 text-rose-700 border-rose-200'
-          }`}>
-            {trend.replace('_', ' ')}
-          </div>
+          <span
+            className={`px-2 py-0.5 rounded-md border border-gluco-black text-[10px] font-extrabold uppercase ${
+              status === 'in_range'
+                ? 'bg-gluco-lime text-gluco-black'
+                : status === 'high'
+                ? 'bg-gluco-pink text-white'
+                : 'bg-gluco-blue-soft text-gluco-black'
+            }`}
+          >
+            {trend.toUpperCase()}
+          </span>
         </div>
 
-        {/* Right Tools & Profile */}
-        <div className="flex items-center gap-2.5">
-          {/* Unit Switcher */}
+        {/* Right Controls */}
+        <div className="flex items-center gap-2">
           <button
             onClick={() => setUnit(unit === 'mg/dL' ? 'mmol/L' : 'mg/dL')}
-            className="px-3 py-1.5 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 text-xs font-mono font-semibold text-slate-700 transition-all"
+            className="px-2.5 py-1.5 bg-white hover:bg-[#FAF8F2] rounded-xl border-2 border-gluco-black text-xs font-mono font-bold transition-colors"
             title="Switch glucose units"
           >
             {unit}
           </button>
 
-          {/* Alerts Bell */}
           <button
             onClick={() => navigate('/alerts')}
-            className="relative p-2 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 transition-all"
-            title="View Alerts"
+            className="relative p-2 bg-white hover:bg-[#FAF8F2] rounded-xl border-2 border-gluco-black transition-colors"
+            title="Alerts"
           >
-            <Bell className="w-4 h-4 text-slate-700" />
+            <Bell className="w-4 h-4 text-gluco-black stroke-[2.2]" />
             {unreadAlertCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-gluco-pink text-white text-[9px] font-extrabold rounded-full border border-gluco-black flex items-center justify-center">
                 {unreadAlertCount}
               </span>
             )}
           </button>
 
-          {/* Landing Page Link */}
-          <button
-            onClick={() => navigate('/')}
-            className="hidden sm:flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"
-          >
-            <span>Home</span>
-          </button>
-
-          {/* Profile Avatar Pill */}
           <button
             onClick={() => navigate('/profile')}
-            className="flex items-center gap-2 pl-2 pr-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl transition-colors"
+            className="flex items-center gap-2 pl-2 pr-3 py-1 bg-gluco-blue text-white rounded-xl border-2 border-gluco-black hover:opacity-95 transition-opacity"
           >
-            <div className="w-5 h-5 rounded-md bg-white/20 flex items-center justify-center text-white font-bold text-xs">
-              {(user?.full_name?.[0] || 'A').toUpperCase()}
+            <div className="w-5 h-5 rounded-md bg-white flex items-center justify-center text-gluco-black font-display text-xs">
+              {firstName.charAt(0)}
             </div>
-            <span className="font-semibold text-xs hidden sm:inline">
-              {user?.full_name?.split(' ')[0] || 'Alex'}
+            <span className="font-bold text-xs uppercase tracking-wide">
+              {firstName}
             </span>
           </button>
         </div>
       </header>
 
-      {/* Main Body with Sidebar */}
-      <div className="flex-1 flex max-w-[1520px] w-full mx-auto">
-        {/* Left Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-60 p-4 space-y-1 border-r border-slate-200 bg-white/60 select-none">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-3 pb-2">
-            Care Menu
+      {/* Mobile Compact Top Header (<768px) */}
+      <header className="md:hidden sticky top-0 z-40 bg-[#F5F2E8]/95 backdrop-blur-sm px-4 py-3 flex items-center justify-between border-b border-gluco-black/10">
+        <button
+          onClick={() => navigate('/dashboard')}
+          className="text-3xl font-display tracking-tight text-gluco-black uppercase leading-none"
+        >
+          GLUCO
+        </button>
+
+        {isDashboard ? (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/monitor')}
+              className="px-2.5 py-1.5 bg-gluco-lime rounded-xl border-2 border-gluco-black text-[11px] font-extrabold uppercase text-gluco-black"
+            >
+              + Manual
+            </button>
+            <button
+              onClick={() => navigate('/coach')}
+              className="px-3 py-1.5 bg-gluco-blue-soft rounded-xl border-2 border-gluco-black text-[11px] font-extrabold uppercase tracking-wide text-gluco-black leading-tight text-left"
+            >
+              GOOD MORNING {firstName} !
+            </button>
           </div>
-
-          {navLinks.map((item) => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.path}
-                onClick={() => navigate(item.path)}
-                className={`w-full px-3 py-2.5 rounded-xl flex items-center justify-between text-left transition-all ${
-                  isActive
-                    ? 'bg-teal-50 text-teal-800 font-semibold border border-teal-200'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-teal-700' : 'text-slate-400'}`} />
-                  <span className="text-sm">{item.label}</span>
-                </div>
-
-                {item.badge && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    isActive ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}>
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-
-          {/* Quick Mascot Card in Sidebar */}
-          <div className="mt-auto pt-6">
-            <div className="bg-white rounded-3xl p-4 border-2 border-gluco-black shadow-brutal-sm space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-display font-black text-xs uppercase text-gluco-blue">
-                  AI Predictor
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/coach')}
+              className={`p-2 rounded-xl border-2 border-gluco-black ${
+                location.pathname === '/coach' ? 'bg-gluco-blue text-white' : 'bg-white text-gluco-black'
+              }`}
+              title="AI Coach"
+            >
+              <Bot className="w-4 h-4 stroke-[2.2]" />
+            </button>
+            <button
+              onClick={() => navigate('/alerts')}
+              className={`relative p-2 rounded-xl border-2 border-gluco-black ${
+                location.pathname === '/alerts' ? 'bg-gluco-pink text-white' : 'bg-white text-gluco-black'
+              }`}
+              title="Alerts"
+            >
+              <Bell className="w-4 h-4 stroke-[2.2]" />
+              {unreadAlertCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-gluco-pink text-white text-[9px] font-extrabold rounded-full border border-gluco-black flex items-center justify-center">
+                  {unreadAlertCount}
                 </span>
-                <span className="text-[10px] font-bold text-zinc-500">TFT-Aligned</span>
-              </div>
-              <p className="text-xs font-semibold text-gluco-black/80 leading-snug">
-                120-min lookback sequence with multi-horizon quantile intervals.
-              </p>
-              <button
-                onClick={() => navigate('/forecast')}
-                className="w-full py-1.5 bg-gluco-black text-white rounded-xl text-xs font-display font-black uppercase tracking-wider hover:bg-zinc-800 transition-colors"
-              >
-                View 60m Model
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Mobile Navigation Drawer Overlay */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex">
-            <div className="w-72 bg-[#FAF8F2] border-r-3 border-gluco-black h-full p-5 space-y-2 overflow-y-auto animate-in slide-in-from-left">
-              <div className="flex items-center justify-between pb-3 border-b-2 border-gluco-black">
-                <span className="text-2xl font-display font-black uppercase">GLUCO MENU</span>
-                <button
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 rounded-xl border-2 border-gluco-black bg-white"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="pt-2 space-y-1.5">
-                {navLinks.map((item) => (
-                  <button
-                    key={item.path}
-                    onClick={() => {
-                      navigate(item.path);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full px-3.5 py-2.5 rounded-2xl border-2 flex items-center justify-between text-left ${
-                      location.pathname === item.path
-                        ? 'bg-gluco-lime border-gluco-black font-bold shadow-brutal-sm'
-                        : 'border-gluco-black/20 bg-white'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <item.icon className="w-4 h-4" />
-                      <span className="font-display font-black text-base uppercase">{item.label}</span>
-                    </div>
-                    {item.badge && (
-                      <span className="text-[10px] font-display font-bold px-1.5 py-0.5 bg-gluco-yellow rounded border border-black">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
+              )}
+            </button>
+            <button
+              onClick={() => navigate('/settings')}
+              className={`p-2 rounded-xl border-2 border-gluco-black ${
+                location.pathname === '/settings' ? 'bg-gluco-black text-white' : 'bg-white text-gluco-black'
+              }`}
+              title="Settings"
+            >
+              <Settings className="w-4 h-4 stroke-[2.2]" />
+            </button>
           </div>
         )}
+      </header>
+
+      {/* Main Body with Responsive Sidebar (Tablet + Desktop) */}
+      <div className="flex-1 flex w-full max-w-[1600px] mx-auto">
+        {/* Tablet (collapsible/compact) & Desktop (persistent) Left Sidebar */}
+        <aside
+          className={`hidden md:flex flex-col shrink-0 bg-[#FAF8F2] border-r-2 border-gluco-black transition-all duration-200 select-none ${
+            sidebarCollapsed ? 'w-20 p-3' : 'w-20 lg:w-60 p-3 lg:p-4'
+          }`}
+        >
+          <div className="hidden lg:flex items-center justify-between px-2 pb-2">
+            {!sidebarCollapsed && (
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-gluco-black/50">
+                Navigation
+              </span>
+            )}
+            <button
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              className="p-1 rounded-lg border border-gluco-black/30 hover:border-gluco-black bg-white text-gluco-black ml-auto"
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          <nav className="space-y-1.5 flex-1">
+            {navLinks.map((item) => {
+              const isActive = location.pathname === item.path;
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  title={item.label}
+                  className={`w-full px-3 py-2.5 rounded-2xl border-2 flex items-center justify-center lg:justify-between text-left transition-all ${
+                    isActive
+                      ? 'bg-gluco-lime border-gluco-black font-bold text-gluco-black'
+                      : 'border-transparent hover:border-gluco-black hover:bg-white text-gluco-black/80 hover:text-gluco-black'
+                  } ${sidebarCollapsed ? '!justify-center' : ''}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+                    {!sidebarCollapsed && (
+                      <span className="hidden lg:inline font-display text-base uppercase tracking-wide">
+                        {item.label}
+                      </span>
+                    )}
+                  </div>
+
+                  {!sidebarCollapsed && item.badge && (
+                    <span
+                      className={`hidden lg:inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border border-gluco-black ${
+                        isActive ? 'bg-white text-gluco-black' : 'bg-gluco-yellow text-gluco-black'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Quick AI Model Card (Desktop expanded only) */}
+          {!sidebarCollapsed && (
+            <div className="hidden lg:block pt-4">
+              <div className="bg-white rounded-2xl p-3.5 border-2 border-gluco-black space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-xs uppercase text-gluco-blue">
+                    AI Predictor
+                  </span>
+                  <span className="text-[10px] font-bold text-gluco-black/60">TFT-Aligned</span>
+                </div>
+                <p className="text-[11px] font-medium text-gluco-black/75 leading-snug">
+                  60-min multi-horizon quantile glucose forecasting.
+                </p>
+                <button
+                  onClick={() => navigate('/forecast')}
+                  className="w-full py-1.5 bg-gluco-black text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-zinc-800 transition-colors"
+                >
+                  Open Forecast
+                </button>
+              </div>
+            </div>
+          )}
+        </aside>
 
         {/* Primary Main Content Area */}
-        <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
-          <div className="max-w-5xl mx-auto">
+        <main className="flex-1 min-w-0 px-4 pt-3 pb-24 md:p-6 lg:p-8 overflow-y-auto">
+          <div className="max-w-6xl mx-auto">
             {children}
           </div>
         </main>
       </div>
+
+      {/* Mobile 5-Item Bottom Navigation (<768px only) */}
+      <BottomNav fixed />
     </div>
   );
 };

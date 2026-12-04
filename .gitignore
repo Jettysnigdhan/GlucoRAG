@@ -31,8 +31,10 @@ htmlcov/
 # Virtual Environments
 venv/
 .venv/
+.venv*/
 env/
 ENV/
+lightning_logs/
 
 # Node & Frontend
 node_modules/

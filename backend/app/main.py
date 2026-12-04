@@ -28,6 +28,7 @@ from app.api.logs import router as logs_router
 from app.api.devices import router as devices_router
 from app.api.coach import router as coach_router
 from app.api.education import router as education_router
+from app.api.prediction import router as prediction_router
 from app.api.settings import router as settings_router
 from app.api.dashboard import router as dashboard_router
 
@@ -193,6 +194,7 @@ app.include_router(coach_router)
 app.include_router(education_router)
 app.include_router(settings_router)
 app.include_router(dashboard_router)
+app.include_router(prediction_router)
 
 @app.get("/api/health", tags=["Health"])
 def health_check():

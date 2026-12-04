@@ -2,7 +2,8 @@ import { apiClient } from './client';
 import {
   User, Profile, Device, GlucoseReading, GlucoseCurrent,
   ForecastResponse, Alert, Insight, Meal, Activity, Note,
-  CoachMessage, EducationArticle, UserSettings, DashboardData, TodayStats
+  CoachMessage, EducationArticle, UserSettings, DashboardData, TodayStats,
+  UnifiedPredictionResponse, PdfImportPreview
 } from '../types';
 
 export const authApi = {
@@ -21,14 +22,54 @@ export const dashboardApi = {
 export const glucoseApi = {
   getCurrent: () => apiClient.get<GlucoseCurrent>('/api/glucose/current'),
   getHistory: (hours = 24) => apiClient.get<GlucoseReading[]>(`/api/glucose/history?hours=${hours}`),
-  addReading: (reading: { value: number; unit?: string; trend?: string }) =>
-    apiClient.post<GlucoseReading>('/api/glucose/readings', reading),
+  getHistoryByRange: (range: 'today' | '7d' | '30d' | 'all') =>
+    apiClient.get<GlucoseReading[]>(`/api/glucose/history?range=${range}`),
+  addReading: (reading: {
+    value: number;
+    unit?: string;
+    trend?: string;
+    timestamp?: string;
+    source?: string;
+    notes?: string;
+    context?: string;
+    allow_duplicate?: boolean;
+  }) => apiClient.post<GlucoseReading>('/api/glucose/readings', reading),
+  bulkAddReadings: (
+    readings: Array<{
+      value: number;
+      unit?: string;
+      timestamp?: string;
+      source?: string;
+      notes?: string;
+      context?: string;
+      allow_duplicate?: boolean;
+    }>
+  ) => apiClient.post<GlucoseReading[]>('/api/glucose/readings/bulk', { readings }),
+  updateReading: (
+    id: number,
+    data: { value?: number; timestamp?: string; notes?: string; context?: string }
+  ) => apiClient.patch<GlucoseReading>(`/api/glucose/readings/${id}`, data),
+  deleteReading: (id: number) => apiClient.del<void>(`/api/glucose/readings/${id}`),
+  importPdf: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return apiClient.postForm<PdfImportPreview>('/api/glucose/import-pdf', fd);
+  },
   getStats: (hours = 24) => apiClient.get<TodayStats>(`/api/glucose/stats?hours=${hours}`),
 };
 
 export const forecastApi = {
   getForecast: (minutes = 60) => apiClient.get<ForecastResponse>(`/api/forecast?minutes=${minutes}`),
   postForecast: (horizon_minutes = 60) => apiClient.post<ForecastResponse>('/api/forecast', { horizon_minutes }),
+};
+
+export const predictionApi = {
+  getPredictions: (minutes = 60) =>
+    apiClient.get<UnifiedPredictionResponse>(`/api/predictions?minutes=${minutes}`),
+  postPredictions: (payload: { horizon_minutes: number; history?: number[] }) =>
+    apiClient.post<UnifiedPredictionResponse>('/api/predictions', payload),
+  getAvailability: () => apiClient.get<any>('/api/predictions/availability'),
+  getHistory: (limit = 20) => apiClient.get<any[]>(`/api/predictions/history?limit=${limit}`),
 };
 
 export const alertsApi = {
@@ -77,6 +118,12 @@ export const educationApi = {
 export const userApi = {
   getProfile: () => apiClient.get<Profile>('/api/users/me'),
   updateProfile: (profile: Partial<Profile>) => apiClient.patch<Profile>('/api/users/me', profile),
+  getDiabetesType: () =>
+    apiClient.get<{ diabetes_type: 'type_1' | 'type_2' | 'other' | 'unknown' }>('/api/users/me/diabetes-type'),
+  updateDiabetesType: (diabetes_type: 'type_1' | 'type_2' | 'other' | 'unknown') =>
+    apiClient.put<{ diabetes_type: 'type_1' | 'type_2' | 'other' | 'unknown' }>('/api/users/me/diabetes-type', {
+      diabetes_type,
+    }),
 };
 
 export const settingsApi = {

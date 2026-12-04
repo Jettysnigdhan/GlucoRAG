@@ -1,6 +1,24 @@
 from datetime import datetime
-from typing import List, Optional, Any, Dict
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from typing import List, Optional, Any, Dict, Literal
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+
+ALLOWED_DIABETES_TYPES = ("type_1", "type_2", "other", "unknown")
+
+
+def normalize_diabetes_type(val: Optional[str]) -> str:
+    if not val:
+        return "unknown"
+    low = val.strip().lower().replace(" ", "_")
+    mapping = {
+        "type_1": "type_1",
+        "type1": "type_1",
+        "type_2": "type_2",
+        "type2": "type_2",
+        "other": "other",
+        "unknown": "unknown",
+        "not_sure": "unknown",
+    }
+    return mapping.get(low, val)
 
 # --- Auth Schemas ---
 class UserRegister(BaseModel):
@@ -52,6 +70,23 @@ class ProfileUpdate(BaseModel):
     timezone: Optional[str] = None
     bio: Optional[str] = None
 
+    @field_validator("diabetes_type")
+    @classmethod
+    def validate_diabetes_type(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if v not in ALLOWED_DIABETES_TYPES:
+            raise ValueError(f"diabetes_type must be one of {ALLOWED_DIABETES_TYPES}")
+        return v
+
+
+class DiabetesTypeUpdate(BaseModel):
+    diabetes_type: Literal["type_1", "type_2", "other", "unknown"]
+
+
+class DiabetesTypeOut(BaseModel):
+    diabetes_type: Literal["type_1", "type_2", "other", "unknown"]
+
 # --- Device Schemas ---
 class DeviceConnectRequest(BaseModel):
     provider: str  # Dexcom, FreeStyle Libre, Other (via xDrip)
@@ -69,12 +104,66 @@ class DeviceOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 # --- Glucose Schemas ---
+ALLOWED_GLUCOSE_CONTEXTS = ("fasting", "before_meal", "after_meal", "bedtime", "other")
+
+
 class GlucoseReadingCreate(BaseModel):
     value: float
     unit: str = "mg/dL"
     trend: Optional[str] = "stable"
     timestamp: Optional[datetime] = None
     source: Optional[str] = "manual"
+    notes: Optional[str] = None
+    context: Optional[str] = None
+    allow_duplicate: bool = False
+
+    @field_validator("value")
+    @classmethod
+    def validate_value(cls, v: float) -> float:
+        import math
+        if v is None or not math.isfinite(float(v)):
+            raise ValueError("Glucose value must be a finite number.")
+        if v < 20.0 or v > 600.0:
+            raise ValueError("Glucose value must be between 20 and 600 mg/dL.")
+        return float(v)
+
+    @field_validator("context")
+    @classmethod
+    def validate_context(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        if v not in ALLOWED_GLUCOSE_CONTEXTS:
+            raise ValueError(f"context must be one of {ALLOWED_GLUCOSE_CONTEXTS}")
+        return v
+
+
+class GlucoseReadingUpdate(BaseModel):
+    value: Optional[float] = None
+    timestamp: Optional[datetime] = None
+    notes: Optional[str] = None
+    context: Optional[str] = None
+
+    @field_validator("value")
+    @classmethod
+    def validate_value(cls, v: Optional[float]) -> Optional[float]:
+        if v is None:
+            return v
+        import math
+        if not math.isfinite(float(v)):
+            raise ValueError("Glucose value must be a finite number.")
+        if v < 20.0 or v > 600.0:
+            raise ValueError("Glucose value must be between 20 and 600 mg/dL.")
+        return float(v)
+
+    @field_validator("context")
+    @classmethod
+    def validate_context(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        if v not in ALLOWED_GLUCOSE_CONTEXTS:
+            raise ValueError(f"context must be one of {ALLOWED_GLUCOSE_CONTEXTS}")
+        return v
+
 
 class GlucoseReadingOut(BaseModel):
     id: int
@@ -84,6 +173,8 @@ class GlucoseReadingOut(BaseModel):
     trend: str
     status: str
     source: str
+    notes: Optional[str] = None
+    context: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
 class GlucoseCurrentOut(BaseModel):

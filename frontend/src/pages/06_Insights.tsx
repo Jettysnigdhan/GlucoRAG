@@ -1,51 +1,92 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Utensils, Moon, BarChart2, Zap, ArrowRight, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Utensils, Moon, BarChart2, Zap, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { insightsApi } from '../api/services';
 import { Insight } from '../types';
 
 export const InsightsPage: React.FC = () => {
+  const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState<string>('Patterns');
   const [insights, setInsights] = useState<Insight[]>([]);
 
   useEffect(() => {
-    insightsApi.getInsights(activeCategory)
-      .then(res => setInsights(res))
+    insightsApi
+      .getInsights(activeCategory)
+      .then((res) => setInsights(res))
       .catch(() => {
-        setInsights([
-          {
-            id: 1,
-            title: 'Higher after meals',
-            description: '(+40 mg/dL on average)',
-            category: 'meal',
-            severity: 'info',
-            timestamp: new Date().toISOString()
-          },
-          {
-            id: 2,
-            title: 'Lower during sleep',
-            description: '(-20 mg/dL on average)',
-            category: 'sleep',
-            severity: 'info',
-            timestamp: new Date().toISOString()
-          },
-          {
-            id: 3,
-            title: 'Rises with high-carb meals',
-            description: 'Observed during lunch & dinner hours',
-            category: 'meal',
-            severity: 'warning',
-            timestamp: new Date().toISOString()
-          },
-          {
-            id: 4,
-            title: 'More stable on active days',
-            description: 'Time in target increases by 14%',
-            category: 'activity',
-            severity: 'success',
-            timestamp: new Date().toISOString()
-          }
-        ]);
+        const byCategory: Record<string, Insight[]> = {
+          Patterns: [
+            {
+              id: 1,
+              title: 'Higher after meals',
+              description: '(+40 mg/dL on average)',
+              category: 'meal',
+              severity: 'info',
+              timestamp: new Date().toISOString(),
+            },
+            {
+              id: 2,
+              title: 'Lower during sleep',
+              description: '(-20 mg/dL on average)',
+              category: 'sleep',
+              severity: 'info',
+              timestamp: new Date().toISOString(),
+            },
+            {
+              id: 3,
+              title: 'Rises with high-carb meals',
+              description: 'Observed during lunch & dinner hours',
+              category: 'meal',
+              severity: 'warning',
+              timestamp: new Date().toISOString(),
+            },
+            {
+              id: 4,
+              title: 'More stable on active days',
+              description: 'Time in target increases by 14%',
+              category: 'activity',
+              severity: 'success',
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          Trends: [
+            {
+              id: 5,
+              title: '7-day Time in Range',
+              description: '85.4% within 70–180 mg/dL (+3.2% vs last week)',
+              category: 'trend',
+              severity: 'success',
+              timestamp: new Date().toISOString(),
+            },
+            {
+              id: 6,
+              title: 'Morning fasting baseline',
+              description: 'Averaging 106 mg/dL before breakfast',
+              category: 'daily',
+              severity: 'info',
+              timestamp: new Date().toISOString(),
+            },
+          ],
+          Lifestyle: [
+            {
+              id: 7,
+              title: 'Post-meal walks reduce peaks',
+              description: '15-min walk lowers 60m spike by ~24 mg/dL',
+              category: 'activity',
+              severity: 'success',
+              timestamp: new Date().toISOString(),
+            },
+            {
+              id: 8,
+              title: 'Sleep duration impact',
+              description: '7+ hours of sleep correlates with steadier mornings',
+              category: 'sleep',
+              severity: 'info',
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        };
+        setInsights(byCategory[activeCategory] || byCategory.Patterns);
       });
   }, [activeCategory]);
 
@@ -57,95 +98,81 @@ export const InsightsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tight text-gluco-black uppercase leading-none">
-            PATTERN INSIGHTS
+          <h1 className="text-4xl sm:text-5xl font-display tracking-tight text-gluco-black uppercase leading-none">
+            INSIGHTS
           </h1>
-          <p className="text-sm font-medium text-gluco-black/70 mt-1">
-            Telemetry pattern recognition across meals, circadian cycles, and exercise
+          <p className="text-sm font-medium text-gluco-black/75 mt-1">
+            Discover what impacts your glucose.
           </p>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          {['Trends', 'Patterns', 'Lifestyle'].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`px-5 py-2 rounded-2xl border-2 border-gluco-black font-display font-black text-xs uppercase tracking-wider transition-all ${
-                activeCategory === cat
-                  ? 'bg-gluco-black text-white shadow-brutal-sm'
-                  : 'bg-white text-gluco-black hover:bg-zinc-50'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
+        <div className="w-10 h-10 rounded-full bg-gluco-black text-white flex items-center justify-center shrink-0">
+          <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
         </div>
       </div>
 
-      {/* Grid of Insight Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Segmented Tabs: Trends | Patterns | Lifestyle */}
+      <div className="grid grid-cols-3 bg-[#FAF8F2] p-1 rounded-2xl border-2 border-gluco-black w-full sm:max-w-md">
+        {['Trends', 'Patterns', 'Lifestyle'].map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setActiveCategory(cat)}
+            className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-colors ${
+              activeCategory === cat
+                ? 'bg-gluco-black text-white'
+                : 'text-gluco-black hover:bg-black/5'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Insight Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {insights.map((item, idx) => {
           const Icon = getIcon(item.title);
           return (
-            <motion.div
+            <div
               key={item.id || idx}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.08 * idx }}
-              className="bg-white rounded-3xl p-6 border-3 border-gluco-black shadow-brutal flex items-start gap-4 hover:translate-x-1 transition-transform cursor-pointer"
+              className="bg-[#FAF8F2] rounded-2xl p-4 border-2 border-gluco-black flex items-center gap-4 hover:bg-white transition-colors"
             >
-              <div className="w-14 h-14 rounded-2xl bg-[#FAF8F2] border-2 border-gluco-black flex items-center justify-center text-gluco-black flex-shrink-0 shadow-inner">
-                <Icon className="w-7 h-7 stroke-[2.2]" />
+              <div className="w-12 h-12 rounded-xl bg-white border-2 border-gluco-black flex items-center justify-center text-gluco-black shrink-0">
+                <Icon className="w-6 h-6 stroke-[2]" />
               </div>
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display font-black tracking-wide text-xl text-gluco-black uppercase leading-tight">
-                    {item.title}
-                  </h3>
-                  <span className="text-[10px] font-display font-bold uppercase px-2 py-0.5 bg-[#FAF8F2] rounded border border-black/20">
-                    {item.category}
-                  </span>
-                </div>
-                <p className="text-sm font-semibold text-gluco-black/70 mt-1 leading-snug">
+              <div className="flex-1 min-w-0">
+                <h3 className="font-body font-bold text-base text-gluco-black leading-snug">
+                  {item.title}
+                </h3>
+                <p className="text-xs font-medium text-gluco-black/70 mt-0.5">
                   {item.description}
                 </p>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
 
-      {/* Bottom Large Banner Card (Neon Lime) */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="bg-gluco-lime rounded-3xl p-8 border-3 border-gluco-black shadow-brutal flex flex-col md:flex-row items-start md:items-end justify-between gap-6"
-      >
-        <div className="space-y-2">
-          <span className="px-3 py-1 bg-white rounded-full border border-gluco-black font-display font-black text-xs uppercase">
-            Machine Learning Pattern Engine
-          </span>
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-display font-black tracking-tight text-gluco-black leading-none uppercase">
-            KNOW YOUR PATTERNS.<br />
-            DO BETTER.
-          </h2>
-          <p className="text-sm font-bold text-gluco-black/80 max-w-lg">
-            Continuous glucose monitoring combined with time-series pattern analysis uncovers repeatable metabolic signatures before you even begin a meal.
-          </p>
-        </div>
+      {/* Bottom Neon Lime CTA Banner */}
+      <div className="bg-gluco-lime rounded-3xl p-6 sm:p-8 border-2 border-gluco-black flex items-end justify-between gap-4">
+        <h2 className="text-3xl sm:text-5xl font-display tracking-tight text-gluco-black leading-[0.95] uppercase">
+          KNOW YOUR<br />
+          PATTERNS.<br />
+          DO BETTER.
+        </h2>
 
         <button
-          onClick={() => alert("Pattern analysis engine active. Comparing your last 14 days against circadian and nutritional baselines.")}
-          className="w-14 h-14 rounded-full bg-gluco-black text-white flex items-center justify-center border-2 border-gluco-black shadow-brutal hover:scale-105 transition-transform flex-shrink-0"
+          onClick={() => navigate('/coach')}
+          className="w-12 h-12 rounded-full bg-gluco-black text-white flex items-center justify-center hover:scale-105 transition-transform shrink-0"
+          title="Ask AI Coach about your patterns"
         >
-          <ArrowRight className="w-6 h-6 stroke-[3]" />
+          <ArrowRight className="w-5 h-5 stroke-[2.8]" />
         </button>
-      </motion.div>
+      </div>
     </div>
   );
 };
