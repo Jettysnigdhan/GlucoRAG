@@ -193,8 +193,8 @@ class Type1LSTMInference:
                     {
                         "minutes": mins,
                         "value": val_rounded,
-                        "lower": round(max(40.0, val_rounded - spread), 1),
-                        "upper": round(min(400.0, val_rounded + spread), 1),
+                        "lower": round(max(20.0, val_rounded - spread), 1),
+                        "upper": round(min(600.0, val_rounded + spread), 1),
                     }
                 )
 
