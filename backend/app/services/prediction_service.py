@@ -256,7 +256,7 @@ class PredictionService:
                 data_validation={k: v for k, v in validation.items() if k != "values"},
             )
 
-        # Case 4: Type 2 -> route exclusively to Type 2 LSTM (1hr/2hr) with min 4/max 12 (1h) & min 8/max 24 (2h)
+        # Case 4: Type 2 -> route to Type 2 TFT + Type 2 LSTM (1hr/2hr) with min 4/max 12 (1h) & min 8/max 24 (2h)
         min_len_t2 = 8 if duration_hours == 2 else 4
         max_len_t2 = 24 if duration_hours == 2 else (12 if duration_hours == 1 else 24)
         if len(history_vals) < min_len_t2:
@@ -267,11 +267,16 @@ class PredictionService:
                 current_glucose=current_glucose,
                 trend=trend,
                 models={
+                    "type2_tft": ModelPredictionBranch(
+                        status="unavailable",
+                        reason=f"Insufficient historical readings for Type 2 model: need at least {min_len_t2}, got {len(history_vals)}.",
+                        predictions=[],
+                    ),
                     "type2_lstm": ModelPredictionBranch(
                         status="unavailable",
                         reason=f"Insufficient historical readings for Type 2 model: need at least {min_len_t2}, got {len(history_vals)}.",
                         predictions=[],
-                    )
+                    ),
                 },
                 ensemble=EnsembleBranch(
                     status="unavailable",
@@ -290,34 +295,64 @@ class PredictionService:
             "height": profile.height if profile else 170.0,
             "diabetes_type": "type_2",
         }
+        t2_tft = model_registry.get_type2_tft()
         t2_lstm = model_registry.get_type2_lstm()
-        t2_res = t2_lstm.predict(
+
+        t2_tft_res = t2_tft.predict(
+            history_vals[-max_len_t2:],
+            horizon_minutes=horizon_minutes,
+            static_features=static_t2,
+            duration_hours=duration_hours,
+        )
+        t2_lstm_res = t2_lstm.predict(
             history_vals[-max_len_t2:],
             horizon_minutes=horizon_minutes,
             static_features=static_t2,
             duration_hours=duration_hours,
         )
 
-        if t2_res["status"] == "available" and t2_res.get("predictions"):
-            t2_points = [
-                ModelPredictionPoint(
-                    minutes=p["minutes"],
-                    timestamp=(base_ts + datetime.timedelta(minutes=p["minutes"])).isoformat(),
-                    value=p["value"],
-                    lower=p.get("lower"),
-                    upper=p.get("upper"),
-                )
-                for p in t2_res["predictions"]
-            ]
+        t2_tft_points = [
+            ModelPredictionPoint(
+                minutes=p["minutes"],
+                timestamp=(base_ts + datetime.timedelta(minutes=p["minutes"])).isoformat(),
+                value=p["value"],
+                lower=p.get("lower"),
+                upper=p.get("upper"),
+            )
+            for p in t2_tft_res.get("predictions", [])
+        ]
+        t2_lstm_points = [
+            ModelPredictionPoint(
+                minutes=p["minutes"],
+                timestamp=(base_ts + datetime.timedelta(minutes=p["minutes"])).isoformat(),
+                value=p["value"],
+                lower=p.get("lower"),
+                upper=p.get("upper"),
+            )
+            for p in t2_lstm_res.get("predictions", [])
+        ]
+
+        models_dict: Dict[str, ModelPredictionBranch] = {
+            "type2_tft": ModelPredictionBranch(
+                status=t2_tft_res["status"],
+                reason=t2_tft_res.get("reason"),
+                predictions=t2_tft_points,
+            ),
+            "type2_lstm": ModelPredictionBranch(
+                status=t2_lstm_res["status"],
+                reason=t2_lstm_res.get("reason"),
+                predictions=t2_lstm_points,
+            ),
+        }
+
+        if t2_tft_points:
+            t2_points = t2_tft_points
+            branch_name = "type2_tft"
+            model_label = t2_tft_res.get("model_variant", "type2_tft")
+        elif t2_lstm_points:
+            t2_points = t2_lstm_points
             branch_name = "type2_lstm"
-            model_label = t2_res.get("model_variant", "type2_lstm")
-            models_dict = {
-                "type2_lstm": ModelPredictionBranch(
-                    status="available",
-                    reason=None,
-                    predictions=t2_points,
-                )
-            }
+            model_label = t2_lstm_res.get("model_variant", "type2_lstm")
         else:
             predictor = model_registry.get_type2_predictor()
             raw_preds = predictor.predict(
@@ -337,18 +372,11 @@ class PredictionService:
             ]
             branch_name = "type2_baseline"
             model_label = "type_2_baseline"
-            models_dict = {
-                "type2_lstm": ModelPredictionBranch(
-                    status="unavailable",
-                    reason=t2_res.get("reason"),
-                    predictions=[],
-                ),
-                "type2_baseline": ModelPredictionBranch(
-                    status="available",
-                    reason=None,
-                    predictions=t2_points,
-                ),
-            }
+            models_dict["type2_baseline"] = ModelPredictionBranch(
+                status="available",
+                reason=None,
+                predictions=t2_points,
+            )
 
         db_pred = GlucosePrediction(
             user_id=user_id,

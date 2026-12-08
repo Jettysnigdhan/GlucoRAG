@@ -25,6 +25,17 @@ class UserRegister(BaseModel):
     email: EmailStr
     password: str = Field(min_length=6)
     full_name: Optional[str] = "Alex"
+    diabetes_type: Optional[str] = "type_1"
+
+    @field_validator("diabetes_type")
+    @classmethod
+    def validate_register_diabetes_type(cls, v: Optional[str]) -> str:
+        if not v:
+            return "type_1"
+        norm = normalize_diabetes_type(v)
+        if norm not in ALLOWED_DIABETES_TYPES:
+            raise ValueError(f"diabetes_type must be one of {ALLOWED_DIABETES_TYPES}")
+        return norm
 
 class UserLogin(BaseModel):
     email: EmailStr

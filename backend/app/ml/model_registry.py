@@ -4,6 +4,7 @@ from app.ml.predictors import get_predictor
 from app.ml.type1.tft_inference import Type1TFTInference
 from app.ml.type1.lstm_inference import Type1LSTMInference
 from app.ml.type2.lstm_inference import Type2LSTMInference
+from app.ml.type2.tft_inference import Type2TFTInference
 
 
 class ModelRegistry:
@@ -18,6 +19,7 @@ class ModelRegistry:
         self._type1_tft: Type1TFTInference | None = None
         self._type1_lstm: Type1LSTMInference | None = None
         self._type2_lstm: Type2LSTMInference | None = None
+        self._type2_tft: Type2TFTInference | None = None
 
     def get_type1_tft(self) -> Type1TFTInference:
         if self._type1_tft is None:
@@ -33,6 +35,11 @@ class ModelRegistry:
         if self._type2_lstm is None:
             self._type2_lstm = Type2LSTMInference()
         return self._type2_lstm
+
+    def get_type2_tft(self) -> Type2TFTInference:
+        if self._type2_tft is None:
+            self._type2_tft = Type2TFTInference()
+        return self._type2_tft
 
     def get_type2_predictor(self):
         return get_predictor("baseline")
@@ -61,11 +68,16 @@ class ModelRegistry:
             }
 
         if dtype == "type_2":
+            t2_tft = self.get_type2_tft()
             t2_lstm = self.get_type2_lstm()
             return {
                 "diabetes_type": "type_2",
                 "routing": "type_2_models",
                 "models": {
+                    "type2_tft": {
+                        "status": "available" if t2_tft.is_available else "unavailable",
+                        "reason": t2_tft.unavailable_reason,
+                    },
                     "type2_lstm": {
                         "status": "available" if t2_lstm.is_available else "unavailable",
                         "reason": t2_lstm.unavailable_reason,

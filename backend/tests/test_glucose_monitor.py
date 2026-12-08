@@ -20,6 +20,11 @@ def setup_db():
 @pytest.fixture
 def client():
     with TestClient(app) as c:
+        res = c.post("/api/auth/login", json={
+            "email": "alex@gluco.health",
+            "password": "password123"
+        })
+        assert res.status_code == 200
         yield c
 
 
@@ -118,17 +123,24 @@ def test_prediction_with_dynamic_12_and_24_sequences(client):
     client.put("/api/users/me/diabetes-type", json={"diabetes_type": "type_2"})
 
     seq_12 = [110.0 + i * 1.5 for i in range(12)]
-    r12 = client.post("/api/predictions", json={"horizon_minutes": 60, "history": seq_12})
+    r12 = client.post("/api/predictions", json={"horizon_minutes": 60, "history": seq_12, "duration_hours": 1})
     assert r12.status_code == 200
     d12 = r12.json()
     assert d12["prediction_status"] == "available"
-    assert len(d12["models"]["type2_baseline"]["predictions"]) == 4
+    assert d12["models"]["type2_tft"]["status"] == "available"
+    assert len(d12["models"]["type2_tft"]["predictions"]) == 6
+    assert d12["models"]["type2_lstm"]["status"] == "available"
+    assert len(d12["models"]["type2_lstm"]["predictions"]) == 4
 
     seq_24 = [105.0 + i * 1.0 for i in range(24)]
-    r24 = client.post("/api/predictions", json={"horizon_minutes": 60, "history": seq_24})
+    r24 = client.post("/api/predictions", json={"horizon_minutes": 120, "history": seq_24, "duration_hours": 2})
     assert r24.status_code == 200
     d24 = r24.json()
     assert d24["prediction_status"] == "available"
+    assert d24["models"]["type2_tft"]["status"] == "available"
+    assert len(d24["models"]["type2_tft"]["predictions"]) == 6
+    assert d24["models"]["type2_lstm"]["status"] == "available"
+    assert len(d24["models"]["type2_lstm"]["predictions"]) >= 4
 
     # Type 1 supports 1h (min 4, max 12) and 2h (min 8, max 24) for both LSTM and TFT
     client.put("/api/users/me/diabetes-type", json={"diabetes_type": "type_1"})

@@ -2,20 +2,16 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 class ApiClient {
   private getHeaders(): HeadersInit {
-    const headers: Record<string, string> = {
+    return {
       'Content-Type': 'application/json',
     };
-    const token = localStorage.getItem('gluco_token');
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
   }
 
   async get<T>(path: string): Promise<T> {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'GET',
       headers: this.getHeaders(),
+      credentials: 'include',
     });
     if (!response.ok) {
       throw new Error(`GET ${path} failed: ${response.status} ${response.statusText}`);
@@ -27,6 +23,7 @@ class ApiClient {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: this.getHeaders(),
+      credentials: 'include',
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok) {
@@ -40,6 +37,7 @@ class ApiClient {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'PATCH',
       headers: this.getHeaders(),
+      credentials: 'include',
       body: JSON.stringify(body),
     });
     if (!response.ok) {
@@ -53,6 +51,7 @@ class ApiClient {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'PUT',
       headers: this.getHeaders(),
+      credentials: 'include',
       body: JSON.stringify(body),
     });
     if (!response.ok) {
@@ -66,6 +65,7 @@ class ApiClient {
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'DELETE',
       headers: this.getHeaders(),
+      credentials: 'include',
     });
     if (!response.ok) {
       throw new Error(`DELETE ${path} failed: ${response.status}`);
@@ -77,14 +77,9 @@ class ApiClient {
   }
 
   async postForm<T>(path: string, formData: FormData): Promise<T> {
-    const headers: Record<string, string> = {};
-    const token = localStorage.getItem('gluco_token');
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
-      headers,
+      credentials: 'include',
       body: formData,
     });
     if (!response.ok) {

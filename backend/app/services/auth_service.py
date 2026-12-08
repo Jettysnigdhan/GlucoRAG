@@ -3,7 +3,7 @@ import secrets
 from typing import Optional, Dict, Any
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -77,21 +77,31 @@ def verify_and_rotate_refresh_token(token: str, db: Session) -> Optional[User]:
     user = db.query(User).filter(User.id == db_token.user_id, User.is_active == True).first()
     return user
 
-def get_current_user(token: Optional[str] = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+def _extract_token(request: Request, bearer_token: Optional[str]) -> Optional[str]:
+    cookie_token = request.cookies.get("gluco_access_token")
+    if cookie_token:
+        return cookie_token
+    if bearer_token:
+        return bearer_token
+    return None
+
+
+def get_current_user(
+    request: Request,
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
+        detail="Authentication required",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if not token:
-        # Fallback to demo user if no auth header provided in development mode
-        demo_user = db.query(User).filter(User.email == "alex@gluco.health").first()
-        if demo_user:
-            return demo_user
+    raw_token = _extract_token(request, token)
+    if not raw_token:
         raise credentials_exception
 
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+        payload = jwt.decode(raw_token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
         user_id_str: str = payload.get("sub")
         if user_id_str is None:
             raise credentials_exception
@@ -104,12 +114,17 @@ def get_current_user(token: Optional[str] = Depends(oauth2_scheme), db: Session 
         raise credentials_exception
     return user
 
-def get_optional_current_user(token: Optional[str] = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> Optional[User]:
-    if not token:
-        demo_user = db.query(User).filter(User.email == "alex@gluco.health").first()
-        return demo_user
+
+def get_optional_current_user(
+    request: Request,
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    raw_token = _extract_token(request, token)
+    if not raw_token:
+        return None
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+        payload = jwt.decode(raw_token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
         user_id_str: str = payload.get("sub")
         if user_id_str is None:
             return None

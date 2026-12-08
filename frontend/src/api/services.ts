@@ -9,7 +9,7 @@ import {
 export const authApi = {
   login: (credentials: { email: string; password: string }) =>
     apiClient.post<{ access_token: string; refresh_token: string; user: any }>('/api/auth/login', credentials),
-  register: (data: { email: string; password: string; full_name?: string }) =>
+  register: (data: { email: string; password: string; full_name?: string; diabetes_type?: string }) =>
     apiClient.post<{ access_token: string; refresh_token: string; user: any }>('/api/auth/register', data),
   getMe: () => apiClient.get<User>('/api/auth/me'),
   logout: () => apiClient.post<{ message: string }>('/api/auth/logout'),

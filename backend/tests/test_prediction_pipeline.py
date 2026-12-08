@@ -21,6 +21,11 @@ def setup_db():
 @pytest.fixture
 def client():
     with TestClient(app) as c:
+        res = c.post("/api/auth/login", json={
+            "email": "alex@gluco.health",
+            "password": "password123"
+        })
+        assert res.status_code == 200
         yield c
 
 
@@ -79,6 +84,8 @@ def test_type_2_routing_preserves_existing_pipeline(client):
     pdata = pred.json()
     assert pdata["diabetes_type"] == "type_2"
     assert pdata["prediction_status"] == "available"
+    assert "type2_tft" in pdata["models"]
+    assert pdata["models"]["type2_tft"]["status"] == "available"
     assert "type2_lstm" in pdata["models"] or "type2_baseline" in pdata["models"]
     active_branch = pdata["models"].get("type2_lstm") or pdata["models"].get("type2_baseline")
     assert active_branch["status"] == "available"

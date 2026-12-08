@@ -56,6 +56,8 @@ export const ForecastPage: React.FC = () => {
       ? unifiedPred.models.tft
       : unifiedPred?.models?.lstm?.status === 'available'
       ? unifiedPred.models.lstm
+      : unifiedPred?.models?.type2_tft?.status === 'available'
+      ? unifiedPred.models.type2_tft
       : unifiedPred?.models?.type2_lstm?.status === 'available'
       ? unifiedPred.models.type2_lstm
       : unifiedPred?.models?.type2_baseline?.status === 'available'

@@ -15,6 +15,11 @@ def setup_test_db():
 @pytest.fixture
 def client():
     with TestClient(app) as c:
+        res = c.post("/api/auth/login", json={
+            "email": "alex@gluco.health",
+            "password": "password123"
+        })
+        assert res.status_code == 200
         yield c
 
 def test_health_check(client):

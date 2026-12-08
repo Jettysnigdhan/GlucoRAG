@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowDownCircle, Activity, Zap, ArrowRight } from 'lucide-react';
 
+import { useAuth } from '../store/AuthContext';
+
 export const OnboardingPage: React.FC = () => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const features = [
     {
@@ -34,7 +37,7 @@ export const OnboardingPage: React.FC = () => {
         <div className="flex items-center justify-between text-xs sm:text-sm font-bold text-gluco-black/75">
           <span className="font-mono">01 / 03</span>
           <button
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
             className="hover:text-gluco-black font-bold transition-colors"
           >
             Skip
@@ -98,7 +101,7 @@ export const OnboardingPage: React.FC = () => {
           className="md:max-w-sm md:ml-auto w-full"
         >
           <button
-            onClick={() => navigate('/diabetes-type')}
+            onClick={() => navigate(isAuthenticated ? '/diabetes-type' : '/signup')}
             className="w-full bg-gluco-black text-white py-3.5 px-6 rounded-2xl border-2 border-gluco-black flex items-center justify-center gap-2 font-display text-lg tracking-wider uppercase hover:bg-zinc-800 transition-colors"
           >
             <span>Next</span>

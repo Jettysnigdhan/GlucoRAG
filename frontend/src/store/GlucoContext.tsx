@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { GlucoseUnit, GlucoseTrend, GlucoseStatus, DashboardData } from '../types';
 import { dashboardApi, settingsApi } from '../api/services';
+import { useAuth } from './AuthContext';
 
 interface GlucoContextType {
   currentGlucose: number;
@@ -21,6 +22,7 @@ interface GlucoContextType {
 const GlucoContext = createContext<GlucoContextType | undefined>(undefined);
 
 export const GlucoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isAuthenticated, user } = useAuth();
   const [currentGlucose, setCurrentGlucose] = useState<number>(128);
   const [unit, setUnitState] = useState<GlucoseUnit>('mg/dL');
   const [trend, setTrend] = useState<GlucoseTrend>('stable');
@@ -51,6 +53,12 @@ export const GlucoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const refreshDashboard = useCallback(async () => {
+    if (!isAuthenticated) {
+      setDashboardData(null);
+      setUnreadAlertCount(0);
+      setIsLoading(false);
+      return;
+    }
     try {
       const data = await dashboardApi.getDashboard();
       setDashboardData(data);
@@ -65,12 +73,18 @@ export const GlucoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
 
-  // Initial load
+  // Initial load and re-fetch on user change / logout
   useEffect(() => {
-    refreshDashboard();
-  }, [refreshDashboard]);
+    if (isAuthenticated) {
+      refreshDashboard();
+    } else {
+      setDashboardData(null);
+      setUnreadAlertCount(0);
+      setIsLoading(false);
+    }
+  }, [isAuthenticated, user?.id, refreshDashboard]);
 
   // WebSocket real-time connection
   useEffect(() => {
