@@ -165,6 +165,13 @@ class Type1LSTMInference:
             else self.MAX_SEQUENCE_LENGTH_2H
         )
         window_mgdl = [float(v) for v in history[-max_len:]]
+        # The Keras LSTM was trained on 12-step (60-min, 5-min interval) sequences.
+        # If the user entered sparse readings (e.g., 4 readings every 15 min), resample
+        # smoothly to 12 steps so the hidden state does not drift autoregressively.
+        if len(window_mgdl) < self.MAX_SEQUENCE_LENGTH_1H:
+            x_old = np.linspace(0.0, 1.0, len(window_mgdl))
+            x_new = np.linspace(0.0, 1.0, self.MAX_SEQUENCE_LENGTH_1H)
+            window_mgdl = [float(v) for v in np.interp(x_new, x_old, window_mgdl)]
         window_scaled = list(self.scale_values(window_mgdl))
 
         horizon = max(15, min(int(horizon_minutes), 60))
