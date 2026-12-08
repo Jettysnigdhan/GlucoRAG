@@ -12,41 +12,7 @@ export const AlertsPage: React.FC = () => {
       .getAlerts(filter)
       .then((res) => setAlerts(res))
       .catch(() => {
-        const demo: Alert[] = [
-          {
-            id: 1,
-            type: 'predicted_high',
-            title: 'Predicted High Glucose',
-            message: 'Your glucose may reach 169 mg/dL in 60 minutes.',
-            value: 128,
-            predicted_value: 169,
-            is_read: false,
-            timestamp: 'Today, 9:41 AM',
-          },
-          {
-            id: 2,
-            type: 'back_in_range',
-            title: 'Back in Range',
-            message: 'Your glucose is within your target range.',
-            value: 118,
-            is_read: true,
-            timestamp: 'Today, 7:12 AM',
-          },
-          {
-            id: 3,
-            type: 'low',
-            title: 'Low Glucose Alert',
-            message: 'Your glucose dropped below 70 mg/dL.',
-            value: 68,
-            is_read: true,
-            timestamp: 'Yesterday, 11:03 PM',
-          },
-        ];
-        setAlerts(
-          filter === 'all'
-            ? demo
-            : demo.filter((a) => (filter === 'high' ? a.type.includes('high') : a.type.includes('low')))
-        );
+        setAlerts([]);
       });
   }, [filter]);
 

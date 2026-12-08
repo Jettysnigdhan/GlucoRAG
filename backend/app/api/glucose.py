@@ -40,7 +40,7 @@ def get_current_glucose(
 
     if not reading:
         return GlucoseCurrentOut(
-            value=128.0,
+            value=0.0,
             unit="mg/dL",
             trend="stable",
             timestamp=now,

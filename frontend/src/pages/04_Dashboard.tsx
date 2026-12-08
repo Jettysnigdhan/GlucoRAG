@@ -43,13 +43,9 @@ export const DashboardPage: React.FC = () => {
         lower: p.lower ?? p.value - 10,
         upper: p.upper ?? p.value + 10,
       }))
-    : dashboardData?.predicted_points && dashboardData.predicted_points.length >= 3
+    : dashboardData?.predicted_points && dashboardData.predicted_points.length > 0
     ? dashboardData.predicted_points
-    : [
-        { minutes: 15, value: 139, lower: 132, upper: 146 },
-        { minutes: 30, value: 151, lower: 142, upper: 160 },
-        { minutes: 60, value: 169, lower: 155, upper: 181 },
-      ];
+    : [];
 
   const chartPoints = [
     { label: 'Now', value: currentGlucose },
@@ -236,7 +232,7 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <div className="text-[10px] font-bold text-gluco-black/60 uppercase">Mean Glucose</div>
                 <div className="text-2xl font-display text-gluco-black leading-none mt-0.5">
-                  {formatGlucose(stats?.average ?? 128)} {formatUnitLabel()}
+                  {stats?.average ? `${formatGlucose(stats.average)} ${formatUnitLabel()}` : '—'}
                 </div>
               </div>
               <div className="text-xs font-semibold text-gluco-black/70">Optimal</div>
@@ -273,13 +269,15 @@ export const DashboardPage: React.FC = () => {
               <span className="font-extrabold text-[11px] uppercase tracking-wider">LATEST ALERT</span>
               <AlertTriangle className="w-4 h-4" />
             </div>
-            <h3 className="font-display text-2xl uppercase leading-tight">Predicted High Glucose</h3>
+            <h3 className="font-display text-2xl uppercase leading-tight">
+              {dashboardData?.recent_alerts?.[0]?.title || 'No Active Alerts'}
+            </h3>
             <p className="text-xs font-semibold mt-1 opacity-90">
-              May reach {formatGlucose(predictions[2]?.value || 169)} {formatUnitLabel()} in 60 min.
+              {dashboardData?.recent_alerts?.[0]?.message || 'Add readings in Glucose Monitor to track alerts.'}
             </p>
           </div>
           <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/20 text-xs font-bold">
-            <span>Today, 9:41 AM</span>
+            <span>{dashboardData?.recent_alerts?.[0]?.timestamp || 'Up to date'}</span>
             <div className="w-7 h-7 rounded-full bg-white border-2 border-gluco-black flex items-center justify-center">
               <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>

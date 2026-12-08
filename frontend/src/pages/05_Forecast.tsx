@@ -34,20 +34,7 @@ export const ForecastPage: React.FC = () => {
       .getForecast(horizon)
       .then((res) => setForecast(res))
       .catch(() => {
-        setForecast({
-          current: currentGlucose,
-          unit: 'mg/dL',
-          horizon,
-          model_type: 'TFT-Aligned Multi-Horizon Engine',
-          confidence_level: 0.95,
-          summary: 'Glucose is expected to rise gradually, but remain within the target range.',
-          predictions: [
-            { minutes: 15, value: 139, lower: 132, upper: 146 },
-            { minutes: 30, value: 151, lower: 142, upper: 160 },
-            { minutes: 45, value: 160, lower: 149, upper: 171 },
-            { minutes: 60, value: 169, lower: 155, upper: 181 },
-          ],
-        });
+        setForecast(null);
       });
   }, [horizon, currentGlucose]);
 
@@ -72,11 +59,7 @@ export const ForecastPage: React.FC = () => {
           lower: p.lower ?? p.value - 10,
           upper: p.upper ?? p.value + 10,
         }))
-      : forecast?.predictions || [
-          { minutes: 15, value: 139, lower: 132, upper: 146 },
-          { minutes: 30, value: 151, lower: 142, upper: 160 },
-          { minutes: 60, value: 169, lower: 155, upper: 181 },
-        ];
+      : forecast?.predictions || [];
 
   // Filter displayed predictions based on horizon
   const visiblePredictions = allPredictions.filter((p) => p.minutes <= horizon);

@@ -25,10 +25,13 @@ class ForecastService:
             timestamps = [r.timestamp for r in readings_asc]
             current_val = history_vals[-1]
         else:
-            # Fallback realistic baseline
-            current_val = 128.0
-            history_vals = [124.0, 125.0, 126.0, 128.0]
-            timestamps = None
+            return ForecastResponse(
+                current_glucose=0.0,
+                horizon=horizon_minutes,
+                model_type=model_name,
+                summary="No readings yet. Add glucose readings to generate a forecast.",
+                predictions=[],
+            )
             
         profile = db.query(Profile).filter(Profile.user_id == user_id).first()
         bmi = 23.5

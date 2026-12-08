@@ -23,7 +23,7 @@ def get_dashboard(
     
     # 1. Current reading
     reading = GlucoseService.get_current_reading(current_user.id, db)
-    current_val = reading.value if reading else 128.0
+    current_val = reading.value if reading else 0.0
     trend = reading.trend if reading else "stable"
     status = reading.status if reading else "in_range"
     last_reading_time = reading.timestamp if reading else now

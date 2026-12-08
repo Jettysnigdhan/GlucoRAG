@@ -23,12 +23,12 @@ const GlucoContext = createContext<GlucoContextType | undefined>(undefined);
 
 export const GlucoProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, user } = useAuth();
-  const [currentGlucose, setCurrentGlucose] = useState<number>(128);
+  const [currentGlucose, setCurrentGlucose] = useState<number>(0);
   const [unit, setUnitState] = useState<GlucoseUnit>('mg/dL');
   const [trend, setTrend] = useState<GlucoseTrend>('stable');
   const [status, setStatus] = useState<GlucoseStatus>('in_range');
-  const [deviceConnected, setDeviceConnected] = useState<boolean>(true);
-  const [unreadAlertCount, setUnreadAlertCount] = useState<number>(1);
+  const [deviceConnected, setDeviceConnected] = useState<boolean>(false);
+  const [unreadAlertCount, setUnreadAlertCount] = useState<number>(0);
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -55,6 +55,8 @@ export const GlucoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshDashboard = useCallback(async () => {
     if (!isAuthenticated) {
       setDashboardData(null);
+      setCurrentGlucose(0);
+      setDeviceConnected(false);
       setUnreadAlertCount(0);
       setIsLoading(false);
       return;
@@ -81,6 +83,8 @@ export const GlucoProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       refreshDashboard();
     } else {
       setDashboardData(null);
+      setCurrentGlucose(0);
+      setDeviceConnected(false);
       setUnreadAlertCount(0);
       setIsLoading(false);
     }
