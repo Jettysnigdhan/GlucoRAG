@@ -256,10 +256,37 @@ class PredictionService:
                 data_validation={k: v for k, v in validation.items() if k != "values"},
             )
 
-        # Case 4: Type 2 -> route exclusively to existing Type 2 pipeline
+        # Case 4: Type 2 -> route exclusively to existing Type 2 pipeline (min 4/max 12 for 1h, min 8/max 24 for 2h)
+        min_len_t2 = 8 if duration_hours == 2 else 4
+        max_len_t2 = 24 if duration_hours == 2 else (12 if duration_hours == 1 else 24)
+        if len(history_vals) < min_len_t2:
+            return UnifiedPredictionResponse(
+                diabetes_type="type_2",
+                prediction_status="unavailable",
+                unit="mg/dL",
+                current_glucose=current_glucose,
+                trend=trend,
+                models={
+                    "type2_baseline": ModelPredictionBranch(
+                        status="unavailable",
+                        reason=f"Insufficient historical readings for Type 2 model: need at least {min_len_t2}, got {len(history_vals)}.",
+                        predictions=[],
+                    )
+                },
+                ensemble=EnsembleBranch(
+                    status="unavailable",
+                    reason=f"Insufficient historical readings for Type 2 model: need at least {min_len_t2}, got {len(history_vals)}.",
+                    predictions=[],
+                ),
+                generated_at=now,
+                prediction_horizon_minutes=horizon_minutes,
+                disclaimer=SAFETY_DISCLAIMER,
+                data_validation={k: v for k, v in validation.items() if k != "values"},
+            )
+
         predictor = model_registry.get_type2_predictor()
         raw_preds = predictor.predict(
-            history_vals,
+            history_vals[-max_len_t2:],
             horizon_minutes=horizon_minutes,
             static_features={
                 "age": profile.age if profile else 24,
