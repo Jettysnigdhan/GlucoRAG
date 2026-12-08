@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, TrendingUp, ClipboardList, BarChart2, User, Bell, Settings,
-  Radio, BookOpen, Bot, ChevronLeft, ChevronRight, Activity
+  Home, TrendingUp, ClipboardList, BarChart2, Bell, Settings,
+  Radio, ChevronLeft, ChevronRight, Activity
 } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
 import { useAuth } from '../store/AuthContext';
@@ -36,10 +36,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
     { label: 'Insights', path: '/insights', icon: BarChart2, badge: null },
     { label: 'Alerts', path: '/alerts', icon: Bell, badge: unreadAlertCount > 0 ? `${unreadAlertCount}` : null },
     { label: 'Log', path: '/log', icon: ClipboardList, badge: null },
-    { label: 'AI Coach', path: '/coach', icon: Bot, badge: 'AI' },
-    { label: 'Learn', path: '/learn', icon: BookOpen, badge: null },
-    { label: 'Profile', path: '/profile', icon: User, badge: null },
-    { label: 'Settings', path: '/settings', icon: Settings, badge: null },
+    { label: 'Profile & Settings', path: '/settings', icon: Settings, badge: null },
     { label: 'Connect CGM', path: '/devices', icon: Radio, badge: deviceConnected ? 'Live' : 'Off' },
   ];
 
@@ -118,7 +115,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
           </button>
 
           <button
-            onClick={() => navigate('/profile')}
+            onClick={() => navigate('/settings')}
             className="flex items-center gap-2 pl-2 pr-3 py-1 bg-gluco-blue text-white rounded-xl border-2 border-gluco-black hover:opacity-95 transition-opacity"
           >
             <div className="w-5 h-5 rounded-md bg-white flex items-center justify-center text-gluco-black font-display text-xs">
@@ -149,7 +146,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
               + Manual
             </button>
             <button
-              onClick={() => navigate('/coach')}
+              onClick={() => navigate('/settings')}
               className="px-3 py-1.5 bg-gluco-blue-soft rounded-xl border-2 border-gluco-black text-[11px] font-extrabold uppercase tracking-wide text-gluco-black leading-tight text-left"
             >
               GOOD MORNING {firstName} !
@@ -157,15 +154,6 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
           </div>
         ) : (
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate('/coach')}
-              className={`p-2 rounded-xl border-2 border-gluco-black ${
-                location.pathname === '/coach' ? 'bg-gluco-blue text-white' : 'bg-white text-gluco-black'
-              }`}
-              title="AI Coach"
-            >
-              <Bot className="w-4 h-4 stroke-[2.2]" />
-            </button>
             <button
               onClick={() => navigate('/alerts')}
               className={`relative p-2 rounded-xl border-2 border-gluco-black ${
@@ -185,7 +173,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
               className={`p-2 rounded-xl border-2 border-gluco-black ${
                 location.pathname === '/settings' ? 'bg-gluco-black text-white' : 'bg-white text-gluco-black'
               }`}
-              title="Settings"
+              title="Profile & Settings"
             >
               <Settings className="w-4 h-4 stroke-[2.2]" />
             </button>

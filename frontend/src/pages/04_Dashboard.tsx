@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Smile, TrendingUp, AlertTriangle, Lightbulb, Bot, ArrowRight, Plus } from 'lucide-react';
+import { Smile, TrendingUp, AlertTriangle, Lightbulb, ArrowRight, Plus } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
 import { predictionApi } from '../api/services';
 import { UnifiedPredictionResponse } from '../types';
@@ -257,7 +257,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Bottom Quick Navigation Cards (Desktop/Tablet) */}
-      <div className="hidden md:grid grid-cols-3 gap-4">
+      <div className="hidden md:grid grid-cols-2 gap-4">
         <div
           onClick={() => navigate('/alerts')}
           className="bg-gluco-pink rounded-3xl p-5 border-2 border-gluco-black cursor-pointer hover:opacity-95 transition-opacity text-gluco-black flex flex-col justify-between"
@@ -291,34 +291,12 @@ export const DashboardPage: React.FC = () => {
             </div>
             <h3 className="font-display text-2xl uppercase leading-tight text-gluco-black">Higher After Meals</h3>
             <p className="text-xs font-medium text-gluco-black/70 mt-1">
-              Average +40 mg/dL post-meal rise observed across logged entries.
+              View live Trends, Patterns, and Lifestyle insights from your readings.
             </p>
           </div>
           <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/15 text-xs font-bold text-gluco-black/70">
             <span>Patterns Active</span>
             <div className="w-7 h-7 rounded-full bg-gluco-lime border-2 border-gluco-black flex items-center justify-center">
-              <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-            </div>
-          </div>
-        </div>
-
-        <div
-          onClick={() => navigate('/coach')}
-          className="bg-gluco-blue-soft rounded-3xl p-5 border-2 border-gluco-black cursor-pointer hover:opacity-95 transition-opacity flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="font-extrabold text-[11px] uppercase tracking-wider text-gluco-black/70">AI GLUCO COACH</span>
-              <Bot className="w-4 h-4 text-gluco-blue" />
-            </div>
-            <h3 className="font-display text-2xl uppercase leading-tight text-gluco-black">Ask Gluco Coach</h3>
-            <p className="text-xs font-semibold text-gluco-black/75 mt-1">
-              "Your glucose is rising due to the meal around 8:30 AM..."
-            </p>
-          </div>
-          <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/15 text-xs font-bold text-gluco-black/75">
-            <span>Instant Advice</span>
-            <div className="w-7 h-7 rounded-full bg-gluco-blue text-white border-2 border-gluco-black flex items-center justify-center">
               <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>

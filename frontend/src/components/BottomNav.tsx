@@ -15,7 +15,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ fixed = false }) => {
     { id: 'forecast', label: 'Forecast', path: '/forecast', icon: TrendingUp },
     { id: 'log', label: 'Log', path: '/log', icon: ClipboardList },
     { id: 'insights', label: 'Insights', path: '/insights', icon: BarChart2 },
-    { id: 'me', label: 'Me', path: '/profile', icon: User },
+    { id: 'me', label: 'Me', path: '/settings', icon: User },
   ];
 
   return (

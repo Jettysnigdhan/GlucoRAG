@@ -156,7 +156,9 @@ export const ConnectDevicePage: React.FC = () => {
 
             <div className="text-center">
               <button
-                onClick={() => navigate('/learn')}
+                onClick={() =>
+                  alert('Ensure Bluetooth is enabled and your CGM transmitter is within 6 meters, or use Glucose Monitor for manual entry.')
+                }
                 className="text-xs font-semibold underline text-gluco-black/75 hover:text-gluco-black"
               >
                 Need help?

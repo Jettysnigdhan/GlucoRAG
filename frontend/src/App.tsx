@@ -14,9 +14,6 @@ import { ForecastPage } from './pages/05_Forecast';
 import { InsightsPage } from './pages/06_Insights';
 import { AlertsPage } from './pages/07_Alerts';
 import { LogPage } from './pages/08_Log';
-import { CoachPage } from './pages/09_Coach';
-import { LearnPage } from './pages/10_Learn';
-import { ProfilePage } from './pages/11_Profile';
 import { SettingsPage } from './pages/12_Settings';
 import { ConnectDevicePage } from './pages/03_ConnectDevice';
 import { GlucoseMonitorPage } from './pages/GlucoseMonitor';
@@ -48,9 +45,7 @@ export const App: React.FC = () => {
             <Route path="/insights" element={<WebLayout><InsightsPage /></WebLayout>} />
             <Route path="/alerts" element={<WebLayout><AlertsPage /></WebLayout>} />
             <Route path="/log" element={<WebLayout><LogPage /></WebLayout>} />
-            <Route path="/coach" element={<WebLayout><CoachPage /></WebLayout>} />
-            <Route path="/learn" element={<WebLayout><LearnPage /></WebLayout>} />
-            <Route path="/profile" element={<WebLayout><ProfilePage /></WebLayout>} />
+            <Route path="/profile" element={<Navigate to="/settings" replace />} />
             <Route path="/settings" element={<WebLayout><SettingsPage /></WebLayout>} />
             <Route path="/devices" element={<WebLayout><ConnectDevicePage /></WebLayout>} />
             <Route path="/auth" element={<WebLayout><AuthPage /></WebLayout>} />

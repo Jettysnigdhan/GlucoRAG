@@ -166,9 +166,9 @@ export const InsightsPage: React.FC = () => {
         </h2>
 
         <button
-          onClick={() => navigate('/coach')}
+          onClick={() => navigate('/forecast')}
           className="w-12 h-12 rounded-full bg-gluco-black text-white flex items-center justify-center hover:scale-105 transition-transform shrink-0"
-          title="Ask AI Coach about your patterns"
+          title="View 60-minute Forecast"
         >
           <ArrowRight className="w-5 h-5 stroke-[2.8]" />
         </button>
