@@ -6,7 +6,7 @@ import threading
 from typing import Any, Dict, List, Optional, Tuple
 
 ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "artifacts")
-DEFAULT_TFT_PATH = os.path.join(ARTIFACTS_DIR, "tft_model.pkl")
+DEFAULT_TFT_PATH = os.path.join(ARTIFACTS_DIR, "best-tft.ckpt")
 WORKER_SCRIPT_PATH = os.path.join(os.path.dirname(__file__), "tft_worker.py")
 
 # Isolated Python environment containing pytorch-forecasting + numpy 2.x + sklearn 1.6.1
@@ -23,7 +23,7 @@ class Type1TFTInference:
     4-step inverse-normalized outputs.
     """
 
-    REQUIRED_ENCODER_LENGTH = 48
+    REQUIRED_ENCODER_LENGTH = 96
     SUPPORTED_PREDICTION_LENGTH = 4
     SUPPORTED_HORIZON_MINUTES = 60
 
@@ -132,13 +132,13 @@ class Type1TFTInference:
         with self._lock:
             if self._inproc_bundle is not None:
                 from app.ml.type1.tft_worker import run_inference
-                model, dp, enc_len, pred_len, default_duration = self._inproc_bundle
+                model, dp, enc_len, pred_len, default_pid = self._inproc_bundle
                 return run_inference(
                     model,
                     dp,
                     enc_len,
                     pred_len,
-                    default_duration,
+                    default_pid,
                     {
                         "history": [float(v) for v in history[-self.REQUIRED_ENCODER_LENGTH:]],
                         "horizon_minutes": min(int(horizon_minutes), self.SUPPORTED_HORIZON_MINUTES),

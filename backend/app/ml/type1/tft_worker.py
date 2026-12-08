@@ -1,12 +1,12 @@
 """
 Persistent Type 1 TFT inference worker executed inside the isolated
-`.venv_type1_tft` environment (PyTorch Forecasting + NumPy 2.x + sklearn 1.6.1).
-Reads one JSON request per line on stdin and writes one JSON response per line on stdout.
+`.venv_type1_tft` environment (PyTorch Forecasting + Lightning).
+Loads `best-tft.ckpt` once on startup and processes JSON requests over stdin/stdout.
 """
+import datetime
 import json
 import math
 import os
-import pickle
 import sys
 import warnings
 
@@ -17,43 +17,51 @@ import pandas as pd
 import torch
 from pytorch_forecasting import TemporalFusionTransformer, TimeSeriesDataSet
 
-
 ARTIFACTS_DIR = os.path.join(os.path.dirname(__file__), "artifacts")
-DEFAULT_TFT_PATH = os.path.join(ARTIFACTS_DIR, "tft_model.pkl")
+DEFAULT_TFT_PATH = os.path.join(ARTIFACTS_DIR, "best-tft.ckpt")
 
 
 def load_tft_bundle(artifact_path: str = DEFAULT_TFT_PATH):
-    with open(artifact_path, "rb") as f:
-        payload = pickle.load(f)
-
-    hp = dict(payload["hyperparameters"])
-    dp = hp.pop("dataset_parameters")
-    model = TemporalFusionTransformer(**hp)
-    missing, unexpected = model.load_state_dict(payload["state_dict"], strict=True)
-    if missing or unexpected:
-        raise RuntimeError(f"TFT state_dict mismatch: missing={missing}, unexpected={unexpected}")
+    ckpt = torch.load(artifact_path, map_location="cpu", weights_only=False)
+    hp = ckpt.get("hyper_parameters", {})
+    dp = hp.get("dataset_parameters") or ckpt.get("dataset_parameters")
+    model = TemporalFusionTransformer.load_from_checkpoint(artifact_path, map_location="cpu")
     model.eval()
 
-    enc_len = int(payload.get("encoder_length", 48))
-    pred_len = int(payload.get("prediction_length", 4))
-    default_duration = 5.0
-    if isinstance(dp, dict) and "scalers" in dp and "diabetes_duration_years" in dp["scalers"]:
-        try:
-            default_duration = float(dp["scalers"]["diabetes_duration_years"].mean_[0])
-        except Exception:
-            default_duration = 5.0
+    enc_len = int(dp.get("max_encoder_length", 96)) if isinstance(dp, dict) else 96
+    pred_len = int(dp.get("max_prediction_length", 4)) if isinstance(dp, dict) else 4
 
-    return model, dp, enc_len, pred_len, default_duration
+    default_pid = "user_1"
+    if isinstance(dp, dict):
+        encoders = dp.get("categorical_encoders") or {}
+        for enc_key in ("participant_id", "__group_id__participant_id"):
+            enc = encoders.get(enc_key)
+            if enc is not None and hasattr(enc, "classes_") and len(enc.classes_) > 0:
+                default_pid = str(list(enc.classes_.keys())[0])
+                break
+
+    return model, dp, enc_len, pred_len, default_pid
 
 
-def run_inference(model, dp, enc_len: int, pred_len: int, default_duration: float, req: dict) -> dict:
+def _cyclical_time_features(ts: datetime.datetime):
+    hour_frac = ts.hour + ts.minute / 60.0 + ts.second / 3600.0
+    day_frac = float(ts.weekday())
+    return {
+        "hour_sin": math.sin(2.0 * math.pi * hour_frac / 24.0),
+        "hour_cos": math.cos(2.0 * math.pi * hour_frac / 24.0),
+        "day_sin": math.sin(2.0 * math.pi * day_frac / 7.0),
+        "day_cos": math.cos(2.0 * math.pi * day_frac / 7.0),
+    }
+
+
+def run_inference(model, dp, enc_len: int, pred_len: int, default_pid: str, req: dict) -> dict:
     history = req.get("history", [])
-    static = req.get("static_features") or {}
+    timestamps_iso = req.get("timestamps") or []
 
     if len(history) < enc_len:
         return {
             "status": "unavailable",
-            "reason": f"Insufficient history: need {enc_len}, got {len(history)}",
+            "reason": f"Insufficient history for Type 1 TFT (best-tft.ckpt): need at least {enc_len}, got {len(history)}.",
             "predictions": [],
         }
 
@@ -62,28 +70,40 @@ def run_inference(model, dp, enc_len: int, pred_len: int, default_duration: floa
         if not math.isfinite(v) or v < 20.0 or v > 600.0:
             return {"status": "unavailable", "reason": f"Invalid glucose value: {v}", "predictions": []}
 
-    total_len = enc_len + pred_len
+    # Build timestamps for encoder + 4 decoder steps (15-min intervals)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    enc_times: list[datetime.datetime] = []
+    if len(timestamps_iso) >= enc_len:
+        for s in timestamps_iso[-enc_len:]:
+            try:
+                dt = datetime.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=datetime.timezone.utc)
+                enc_times.append(dt)
+            except Exception:
+                enc_times = []
+                break
+
+    if len(enc_times) != enc_len:
+        enc_times = [now - datetime.timedelta(minutes=15 * (enc_len - 1 - i)) for i in range(enc_len)]
+
+    last_ts = enc_times[-1]
+    dec_times = [last_ts + datetime.timedelta(minutes=15 * (i + 1)) for i in range(pred_len)]
+    all_times = enc_times + dec_times
     all_vals = enc_vals + [enc_vals[-1]] * pred_len
 
-    age_years = float(static.get("age", 24.0))
-    height_cm = float(static.get("height", 170.0))
-    height_m = height_cm / 100.0 if height_cm > 3.0 else height_cm
-    weight_kg = float(static.get("weight", 68.0))
-    duration_years = float(static.get("diabetes_duration_years", default_duration))
-    gender_code = str(static.get("gender_code", "nan"))
-    if gender_code not in ("nan", "1", "2"):
-        gender_code = "nan"
+    cyc = [_cyclical_time_features(t) for t in all_times]
+    total_len = enc_len + pred_len
 
     df = pd.DataFrame(
         {
-            "series_id": [str(static.get("series_id", "user_1"))] * total_len,
+            "participant_id": [default_pid] * total_len,
             "time_idx": list(range(total_len)),
-            "glucose_mgdl": all_vals,
-            "gender_code": [gender_code] * total_len,
-            "age_years": [age_years] * total_len,
-            "height_m": [height_m] * total_len,
-            "weight_kg": [weight_kg] * total_len,
-            "diabetes_duration_years": [duration_years] * total_len,
+            "cgm_mg_dl": all_vals,
+            "hour_sin": [c["hour_sin"] for c in cyc],
+            "hour_cos": [c["hour_cos"] for c in cyc],
+            "day_sin": [c["day_sin"] for c in cyc],
+            "day_cos": [c["day_cos"] for c in cyc],
         }
     )
 
@@ -93,20 +113,26 @@ def run_inference(model, dp, enc_len: int, pred_len: int, default_duration: floa
     with torch.no_grad():
         batch_x, _ = next(iter(loader))
         out = model(batch_x)
-        # out["prediction"] is already inverse-transformed to original glucose scale by TFT.forward -> transform_output
-        q_tensor = out["prediction"][0].detach().cpu().numpy()  # shape: (pred_len, 7)
+        q_tensor = out["prediction"][0].detach().cpu().numpy()  # (pred_len, 7)
 
-    # Quantiles in PyTorch Forecasting QuantileLoss: [0.02, 0.1, 0.25, 0.5, 0.75, 0.9, 0.98]
+    # Test RMSE per horizon from tft_evaluation_metrics.csv
+    horizon_rmse = [14.48, 20.04, 26.16, 32.16]
     predictions = []
     horizon_minutes = int(req.get("horizon_minutes", 60))
-    step_minutes = 15
+    n_outputs = q_tensor.shape[1] if q_tensor.ndim == 2 else 1
     for idx in range(q_tensor.shape[0]):
-        mins = (idx + 1) * step_minutes
+        mins = (idx + 1) * 15
         if mins > horizon_minutes:
             continue
-        q10 = float(q_tensor[idx, 1])
-        q50 = float(q_tensor[idx, 3])
-        q90 = float(q_tensor[idx, 5])
+        if n_outputs >= 6:
+            q10 = float(q_tensor[idx, 1])
+            q50 = float(q_tensor[idx, 3])
+            q90 = float(q_tensor[idx, 5])
+        else:
+            q50 = float(q_tensor[idx, 0] if q_tensor.ndim == 2 else q_tensor[idx])
+            rmse = horizon_rmse[idx] if idx < len(horizon_rmse) else 25.0
+            q10 = max(40.0, q50 - rmse)
+            q90 = min(400.0, q50 + rmse)
         if not (math.isfinite(q10) and math.isfinite(q50) and math.isfinite(q90)):
             return {"status": "unavailable", "reason": "Non-finite TFT output generated.", "predictions": []}
         predictions.append(
@@ -124,7 +150,7 @@ def run_inference(model, dp, enc_len: int, pred_len: int, default_duration: floa
 def main():
     artifact_path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_TFT_PATH
     try:
-        model, dp, enc_len, pred_len, default_duration = load_tft_bundle(artifact_path)
+        model, dp, enc_len, pred_len, default_pid = load_tft_bundle(artifact_path)
         sys.stdout.write(json.dumps({"ready": True, "encoder_length": enc_len, "prediction_length": pred_len}) + "\n")
         sys.stdout.flush()
     except Exception as exc:
@@ -138,7 +164,7 @@ def main():
             continue
         try:
             req = json.loads(line)
-            res = run_inference(model, dp, enc_len, pred_len, default_duration, req)
+            res = run_inference(model, dp, enc_len, pred_len, default_pid, req)
         except Exception as exc:
             res = {"status": "unavailable", "reason": f"{type(exc).__name__}: {exc}", "predictions": []}
         sys.stdout.write(json.dumps(res) + "\n")

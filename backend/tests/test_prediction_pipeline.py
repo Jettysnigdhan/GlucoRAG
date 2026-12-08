@@ -104,9 +104,9 @@ def test_type1_tft_and_lstm_wrappers_and_scaler():
     assert tft.is_available, f"TFT should load via isolated venv: {tft.unavailable_reason}"
     valid, err = tft.validate_input([120.0] * 10)
     assert not valid
-    assert "48" in (err or "")
+    assert "96" in (err or "")
 
-    res = tft.predict([120.0 + 0.2 * i for i in range(48)], horizon_minutes=60)
+    res = tft.predict([115.0 + 0.3 * i for i in range(96)], horizon_minutes=60)
     assert res["status"] == "available"
     assert len(res["predictions"]) == 4
 

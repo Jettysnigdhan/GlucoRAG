@@ -101,7 +101,7 @@ class PredictionService:
                 db.query(GlucoseReading)
                 .filter(GlucoseReading.user_id == user_id)
                 .order_by(desc(GlucoseReading.timestamp))
-                .limit(48)
+                .limit(96)
                 .all()
             )
             readings_asc = list(reversed(readings))
