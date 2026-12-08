@@ -31,7 +31,7 @@ export const SignupPage: React.FC = () => {
     try {
       await register(email.trim(), password, name.trim(), diabetesType);
       await refreshDashboard();
-      navigate('/connect-cgm', { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err: any) {
       setError(err?.message || 'Registration failed. Please check your details.');
     }

@@ -37,7 +37,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
     { label: 'Alerts', path: '/alerts', icon: Bell, badge: unreadAlertCount > 0 ? `${unreadAlertCount}` : null },
     { label: 'Log', path: '/log', icon: ClipboardList, badge: null },
     { label: 'Profile & Settings', path: '/settings', icon: Settings, badge: null },
-    { label: 'Connect CGM', path: '/devices', icon: Radio, badge: deviceConnected ? 'Live' : 'Off' },
+    { label: 'Connect CGM', path: '/devices', icon: Radio, badge: 'Soon' },
   ];
 
   const firstName = (user?.full_name || user?.name || 'Alex').split(' ')[0].toUpperCase();
