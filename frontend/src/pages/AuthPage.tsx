@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '../store/AuthContext';
 import { BlueBlobCharacter } from '../components/Characters/BlueBlobCharacter';

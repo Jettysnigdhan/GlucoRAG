@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Utensils, Footprints, Moon, RefreshCw, Zap, Check } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Wifi, Battery, Smartphone, Maximize2, Minimize2, Bell, RefreshCw, Layers } from 'lucide-react';
+import { Wifi, Battery, Maximize2, Minimize2, Bell, RefreshCw, Layers } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
 
 interface Props {
