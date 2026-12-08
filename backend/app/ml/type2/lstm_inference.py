@@ -164,10 +164,51 @@ class Type2LSTMInference:
             )
         return np.asarray(rows, dtype=np.float32)
 
+    def _resample_to_5min(
+        self,
+        history: List[float],
+        target_len: int,
+        timestamps: Optional[List[str]] = None,
+    ) -> Tuple[List[float], List[datetime.datetime]]:
+        """
+        Align user-entered readings (which may be 15-min spaced) to the 5-min
+        sampling grid expected by `type2_1hr_lstm.pt` (12 steps) and
+        `type2_2hr_lstm.pt` (24 steps), so `glucose_diff1` and `glucose_diff2`
+        reflect true 5-minute rates of change.
+        """
+        raw_vals = [float(v) for v in history[-target_len:]]
+        now = datetime.datetime.now(datetime.timezone.utc)
+        parsed_times: List[datetime.datetime] = []
+        if timestamps and len(timestamps) >= len(raw_vals):
+            for s in timestamps[-len(raw_vals):]:
+                try:
+                    dt = datetime.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=datetime.timezone.utc)
+                    parsed_times.append(dt)
+                except Exception:
+                    parsed_times = []
+                    break
+
+        last_ts = parsed_times[-1] if parsed_times else now
+        if len(raw_vals) < target_len:
+            x_old = np.linspace(0.0, 1.0, len(raw_vals))
+            x_new = np.linspace(0.0, 1.0, target_len)
+            vals = [float(v) for v in np.interp(x_new, x_old, raw_vals)]
+        else:
+            vals = raw_vals
+
+        times = [
+            last_ts - datetime.timedelta(minutes=self.STEP_MINUTES * (len(vals) - 1 - i))
+            for i in range(len(vals))
+        ]
+        return vals, times
+
     def predict(
         self,
         history: List[float],
         horizon_minutes: int = 60,
+        timestamps: Optional[List[str]] = None,
         static_features: Optional[Dict[str, Any]] = None,
         duration_hours: Optional[int] = None,
     ) -> Dict[str, Any]:
@@ -184,18 +225,18 @@ class Type2LSTMInference:
 
         import torch
 
-        use_2hr = duration_hours == 2 or (duration_hours is None and len(history) > self.MAX_SEQ_1H)
-        max_len = self.MAX_SEQ_2H if use_2hr else self.MAX_SEQ_1H
+        use_2hr = duration_hours == 2 or (duration_hours is None and (len(history) > self.MAX_SEQ_1H or horizon_minutes > 60))
+        target_len = self.MAX_SEQ_2H if use_2hr else self.MAX_SEQ_1H
         model = self._model_2hr if use_2hr else self._model_1hr
 
-        vals = [float(v) for v in history[-max_len:]]
-        now = datetime.datetime.now(datetime.timezone.utc)
-        times = [now - datetime.timedelta(minutes=self.STEP_MINUTES * (len(vals) - 1 - i)) for i in range(len(vals))]
+        vals, times = self._resample_to_5min(history, target_len, timestamps=timestamps)
 
-        horizon = max(15, min(int(horizon_minutes), 60))
+        max_horizon = 120 if use_2hr else 60
+        horizon = max(15, min(int(horizon_minutes), max_horizon))
         total_steps = horizon // self.STEP_MINUTES
-        target_minutes = {15, 30, 45, 60}
+        target_minutes = {15, 30, 45, 60, 75, 90, 105, 120}
         predictions: List[Dict[str, Any]] = []
+        prev_mgdl = vals[-1]
 
         for step in range(1, total_steps + 1):
             x_raw = self._build_feature_matrix(vals, times, static_features=static_features)
@@ -206,7 +247,9 @@ class Type2LSTMInference:
             if not math.isfinite(next_mgdl):
                 return {"status": "unavailable", "reason": "Non-finite value produced by Type 2 LSTM.", "predictions": []}
 
-            next_clamped = max(20.0, min(600.0, next_mgdl))
+            delta = max(-25.0, min(25.0, next_mgdl - prev_mgdl))
+            next_clamped = max(20.0, min(600.0, prev_mgdl + delta))
+            prev_mgdl = next_clamped
             vals = vals[1:] + [next_clamped]
             times = times[1:] + [times[-1] + datetime.timedelta(minutes=self.STEP_MINUTES)]
 
@@ -226,6 +269,7 @@ class Type2LSTMInference:
         return {
             "status": "available",
             "reason": None,
+            "model_name": "type2_2hr_lstm" if use_2hr else "type2_1hr_lstm",
             "model_variant": "type2_2hr_lstm" if use_2hr else "type2_1hr_lstm",
             "predictions": predictions,
         }

@@ -132,6 +132,7 @@ class Type1TFTInference:
         self,
         history: List[float],
         horizon_minutes: int = 60,
+        timestamps: Optional[List[str]] = None,
         static_features: Optional[Dict[str, Any]] = None,
         duration_hours: Optional[int] = None,
     ) -> Dict[str, Any]:
@@ -160,6 +161,7 @@ class Type1TFTInference:
                     default_pid,
                     {
                         "history": seq,
+                        "timestamps": timestamps or [],
                         "duration_hours": duration_hours,
                         "horizon_minutes": min(int(horizon_minutes), self.SUPPORTED_HORIZON_MINUTES),
                         "static_features": static_features or {},
@@ -178,6 +180,7 @@ class Type1TFTInference:
             try:
                 req = {
                     "history": seq,
+                    "timestamps": timestamps or [],
                     "duration_hours": duration_hours,
                     "horizon_minutes": min(int(horizon_minutes), self.SUPPORTED_HORIZON_MINUTES),
                     "static_features": static_features or {},

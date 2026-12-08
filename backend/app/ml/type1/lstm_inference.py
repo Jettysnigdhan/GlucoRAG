@@ -136,6 +136,19 @@ class Type1LSTMInference:
                 return False, f"Invalid glucose reading in history: {v}"
         return True, None
 
+    def _prepare_12_step_sequence(self, history: List[float]) -> List[float]:
+        """
+        Enforce the exact 12-step (60-minute, 5-minute interval) input shape
+        required by `glucorag_lstm_60_30_10.keras` ([None, 12, 1]).
+        Never pass <12 raw points directly into the LSTM hidden state.
+        """
+        raw = [float(v) for v in history[-self.MAX_SEQUENCE_LENGTH_1H:]]
+        if len(raw) == self.MAX_SEQUENCE_LENGTH_1H:
+            return raw
+        x_old = np.linspace(0.0, 1.0, len(raw))
+        x_new = np.linspace(0.0, 1.0, self.MAX_SEQUENCE_LENGTH_1H)
+        return [float(v) for v in np.interp(x_new, x_old, raw)]
+
     def predict(
         self,
         history: List[float],
@@ -157,27 +170,15 @@ class Type1LSTMInference:
                 "predictions": [],
             }
 
-        max_len = (
-            self.MAX_SEQUENCE_LENGTH_2H
-            if duration_hours == 2
-            else self.MAX_SEQUENCE_LENGTH_1H
-            if duration_hours == 1
-            else self.MAX_SEQUENCE_LENGTH_2H
-        )
-        window_mgdl = [float(v) for v in history[-max_len:]]
-        # The Keras LSTM was trained on 12-step (60-min, 5-min interval) sequences.
-        # If the user entered sparse readings (e.g., 4 readings every 15 min), resample
-        # smoothly to 12 steps so the hidden state does not drift autoregressively.
-        if len(window_mgdl) < self.MAX_SEQUENCE_LENGTH_1H:
-            x_old = np.linspace(0.0, 1.0, len(window_mgdl))
-            x_new = np.linspace(0.0, 1.0, self.MAX_SEQUENCE_LENGTH_1H)
-            window_mgdl = [float(v) for v in np.interp(x_new, x_old, window_mgdl)]
+        window_mgdl = self._prepare_12_step_sequence(history)
+        assert len(window_mgdl) == self.MAX_SEQUENCE_LENGTH_1H
         window_scaled = list(self.scale_values(window_mgdl))
 
         horizon = max(15, min(int(horizon_minutes), 60))
         total_steps = horizon // self.STEP_MINUTES  # 12 steps for 60 min
         target_minutes = {15, 30, 45, 60}
         predictions: List[Dict[str, Any]] = []
+        prev_mgdl = window_mgdl[-1]
 
         for step in range(1, total_steps + 1):
             next_scaled = self._forward_one_step(np.asarray(window_scaled, dtype=np.float32))
@@ -188,8 +189,10 @@ class Type1LSTMInference:
                     "reason": "Non-finite value produced by Type 1 LSTM.",
                     "predictions": [],
                 }
-            # Clamp to physiological bounds for autoregressive stability
-            next_mgdl_clamped = max(20.0, min(600.0, next_mgdl))
+            # Guard against single-step physiological divergence during autoregressive rollout
+            delta = max(-25.0, min(25.0, next_mgdl - prev_mgdl))
+            next_mgdl_clamped = max(20.0, min(600.0, prev_mgdl + delta))
+            prev_mgdl = next_mgdl_clamped
             window_scaled = window_scaled[1:] + [float(self.scale_values([next_mgdl_clamped])[0])]
 
             mins = step * self.STEP_MINUTES
@@ -208,5 +211,6 @@ class Type1LSTMInference:
         return {
             "status": "available",
             "reason": None,
+            "model_name": "type1_lstm",
             "predictions": predictions,
         }

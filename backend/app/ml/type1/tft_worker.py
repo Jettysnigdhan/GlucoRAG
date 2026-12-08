@@ -155,7 +155,16 @@ def run_inference(model, dp, enc_len: int, pred_len: int, default_pid: str, req:
             }
         )
 
-    return {"status": "available", "reason": None, "predictions": predictions}
+    return {
+        "status": "available",
+        "reason": None,
+        "model_name": "type1_tft",
+        "encoder_override": {
+            "trained_encoder_length": enc_len,
+            "actual_encoder_length": actual_enc_len,
+        },
+        "predictions": predictions,
+    }
 
 
 def main():

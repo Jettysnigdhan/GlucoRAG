@@ -11,8 +11,11 @@ pyjwt>=2.10.0
 python-multipart>=0.0.20
 numpy>=1.26.0
 pandas>=2.2.0
-scikit-learn>=1.5.0
+scikit-learn==1.6.1
+joblib>=1.4.0
 torch>=2.2.0; sys_platform != "win32"
+lightning>=2.2.0; sys_platform != "win32"
+pytorch-forecasting>=1.0.0; sys_platform != "win32"
 websockets>=13.0
 httpx>=0.28.0
 pytest>=8.0.0

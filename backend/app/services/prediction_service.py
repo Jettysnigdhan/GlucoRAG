@@ -61,6 +61,7 @@ class PredictionService:
             "reason": None,
             "count": len(values),
             "values": values,
+            "timestamps": [r.timestamp.isoformat() if r.timestamp else None for r in readings_asc],
             "latest_timestamp": readings_asc[-1].timestamp.isoformat() if readings_asc[-1].timestamp else None,
         }
 
@@ -153,6 +154,9 @@ class PredictionService:
             )
 
         history_vals: List[float] = validation["values"]
+        history_timestamps: List[str] = [
+            ts for ts in (validation.get("timestamps") or []) if ts is not None
+        ]
 
         # Case 3: Type 1 -> route exclusively to Type 1 TFT + Type 1 LSTM
         if dtype == "type_1":
@@ -169,6 +173,7 @@ class PredictionService:
             tft_res = tft.predict(
                 history_vals,
                 horizon_minutes=horizon_minutes,
+                timestamps=history_timestamps,
                 static_features=static_features,
                 duration_hours=duration_hours,
             )
@@ -203,11 +208,13 @@ class PredictionService:
                 "tft": ModelPredictionBranch(
                     status=tft_res["status"],
                     reason=tft_res.get("reason"),
+                    model_name=tft_res.get("model_name", "type1_tft"),
                     predictions=tft_points,
                 ),
                 "lstm": ModelPredictionBranch(
                     status=lstm_res["status"],
                     reason=lstm_res.get("reason"),
+                    model_name=lstm_res.get("model_name", "type1_lstm"),
                     predictions=lstm_points,
                 ),
             }
@@ -216,6 +223,7 @@ class PredictionService:
             pred_status = (
                 "available" if avail_count == 2 else "partial" if avail_count == 1 else "unavailable"
             )
+            active_model = "type1_tft" if tft_points else ("type1_lstm" if lstm_points else None)
 
             if avail_count >= 1:
                 primary_points = tft_points if tft_points else lstm_points
@@ -223,7 +231,7 @@ class PredictionService:
                     user_id=user_id,
                     current_value=current_glucose,
                     horizon_minutes=horizon_minutes,
-                    model_type="type_1_tft" if tft_points else "type_1_lstm",
+                    model_type=active_model or "type1_lstm",
                     predictions_data=[pt.model_dump() for pt in primary_points],
                     generated_at=now,
                 )
@@ -241,6 +249,7 @@ class PredictionService:
             return UnifiedPredictionResponse(
                 diabetes_type="type_1",
                 prediction_status=pred_status,
+                active_model=active_model,
                 unit="mg/dL",
                 current_glucose=current_glucose,
                 trend=trend,
@@ -253,7 +262,7 @@ class PredictionService:
                 generated_at=now,
                 prediction_horizon_minutes=horizon_minutes,
                 disclaimer=SAFETY_DISCLAIMER,
-                data_validation={k: v for k, v in validation.items() if k != "values"},
+                data_validation={k: v for k, v in validation.items() if k not in ("values", "timestamps")},
             )
 
         # Case 4: Type 2 -> route to Type 2 TFT + Type 2 LSTM (1hr/2hr) with min 4/max 12 (1h) & min 8/max 24 (2h)
@@ -301,12 +310,14 @@ class PredictionService:
         t2_tft_res = t2_tft.predict(
             history_vals[-max_len_t2:],
             horizon_minutes=horizon_minutes,
+            timestamps=history_timestamps,
             static_features=static_t2,
             duration_hours=duration_hours,
         )
         t2_lstm_res = t2_lstm.predict(
             history_vals[-max_len_t2:],
             horizon_minutes=horizon_minutes,
+            timestamps=history_timestamps,
             static_features=static_t2,
             duration_hours=duration_hours,
         )
@@ -336,11 +347,13 @@ class PredictionService:
             "type2_tft": ModelPredictionBranch(
                 status=t2_tft_res["status"],
                 reason=t2_tft_res.get("reason"),
+                model_name=t2_tft_res.get("model_name", "type2_tft"),
                 predictions=t2_tft_points,
             ),
             "type2_lstm": ModelPredictionBranch(
                 status=t2_lstm_res["status"],
                 reason=t2_lstm_res.get("reason"),
+                model_name=t2_lstm_res.get("model_name", "type2_lstm"),
                 predictions=t2_lstm_points,
             ),
         }
@@ -400,6 +413,7 @@ class PredictionService:
         return UnifiedPredictionResponse(
             diabetes_type="type_2",
             prediction_status="available",
+            active_model=model_label,
             unit="mg/dL",
             current_glucose=current_glucose,
             trend=trend,
@@ -412,5 +426,5 @@ class PredictionService:
             generated_at=now,
             prediction_horizon_minutes=horizon_minutes,
             disclaimer=SAFETY_DISCLAIMER,
-            data_validation={k: v for k, v in validation.items() if k != "values"},
+            data_validation={k: v for k, v in validation.items() if k not in ("values", "timestamps")},
         )

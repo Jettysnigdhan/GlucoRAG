@@ -223,7 +223,9 @@ def run_inference(bundle: dict, req: dict) -> dict:
     return {
         "status": "available",
         "reason": None,
+        "model_name": f"type2_{variant_key}_tft",
         "model_variant": f"type2_{variant_key}_tft",
+        "covariate_mode": "profile_plus_clinical_defaults",
         "predictions": predictions,
     }
 

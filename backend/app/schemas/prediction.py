@@ -14,6 +14,7 @@ class ModelPredictionPoint(BaseModel):
 class ModelPredictionBranch(BaseModel):
     status: str  # available | unavailable
     reason: Optional[str] = None
+    model_name: Optional[str] = None
     predictions: List[ModelPredictionPoint] = []
 
 
@@ -32,6 +33,7 @@ class PredictionSequenceRequest(BaseModel):
 class UnifiedPredictionResponse(BaseModel):
     diabetes_type: str
     prediction_status: str  # available | partial | unavailable | no_model_assigned
+    active_model: Optional[str] = None
     unit: str = "mg/dL"
     current_glucose: Optional[float] = None
     trend: str = "stable"
