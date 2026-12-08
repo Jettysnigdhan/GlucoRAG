@@ -25,6 +25,9 @@ export const DashboardPage: React.FC = () => {
       ? unifiedPred.models.tft.predictions
       : unifiedPred?.models?.lstm?.status === 'available' && unifiedPred.models.lstm.predictions.length > 0
       ? unifiedPred.models.lstm.predictions
+      : unifiedPred?.models?.type2_lstm?.status === 'available' &&
+        unifiedPred.models.type2_lstm.predictions.length > 0
+      ? unifiedPred.models.type2_lstm.predictions
       : unifiedPred?.models?.type2_baseline?.status === 'available' &&
         unifiedPred.models.type2_baseline.predictions.length > 0
       ? unifiedPred.models.type2_baseline.predictions
