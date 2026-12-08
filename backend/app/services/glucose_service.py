@@ -121,6 +121,68 @@ class GlucoseService:
         return reading
 
     @staticmethod
+    def add_readings_bulk(
+        user_id: int,
+        items: List[GlucoseReadingCreate],
+        db: Session,
+    ) -> List[GlucoseReading]:
+        if not items:
+            return []
+
+        prev_reading = GlucoseService.get_current_reading(user_id, db)
+        prev_val = prev_reading.value if prev_reading else None
+        saved: List[GlucoseReading] = []
+
+        try:
+            for item in items:
+                ts = _ensure_utc(item.timestamp) if item.timestamp else datetime.datetime.now(datetime.timezone.utc)
+                val_mgdl = float(item.value) * 18.018 if item.unit == "mmol/L" else float(item.value)
+                ref_val = prev_val if prev_val is not None else val_mgdl
+                trend, status_str = calculate_trend_and_status(val_mgdl, ref_val)
+                resolved_trend = item.trend if item.trend and item.trend != "stable" else trend
+
+                existing = None if item.allow_duplicate else GlucoseService.find_duplicate_timestamp(user_id, ts, db)
+                if existing is not None:
+                    existing.value = round(val_mgdl, 1)
+                    existing.trend = resolved_trend
+                    existing.status = status_str
+                    existing.notes = item.notes
+                    existing.context = item.context
+                    saved.append(existing)
+                else:
+                    reading = GlucoseReading(
+                        user_id=user_id,
+                        value=round(val_mgdl, 1),
+                        unit="mg/dL",
+                        timestamp=ts,
+                        trend=resolved_trend,
+                        status=status_str,
+                        source=item.source or "manual",
+                        notes=item.notes,
+                        context=item.context,
+                    )
+                    db.add(reading)
+                    saved.append(reading)
+                prev_val = val_mgdl
+
+            db.commit()
+            for r in saved:
+                db.refresh(r)
+        except Exception:
+            db.rollback()
+            raise
+
+        if saved:
+            AlertService.check_and_create_alerts(
+                user_id,
+                saved[-1].value,
+                None,
+                db,
+                prev_val=prev_reading.value if prev_reading else None,
+            )
+        return saved
+
+    @staticmethod
     def update_reading(
         user_id: int,
         reading_id: int,

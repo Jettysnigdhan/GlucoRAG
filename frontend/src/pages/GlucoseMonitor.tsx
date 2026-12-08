@@ -81,7 +81,22 @@ export const GlucoseMonitorPage: React.FC = () => {
   const [predictionResult, setPredictionResult] = useState<UnifiedPredictionResponse | null>(null);
   const [visibleForecastCount, setVisibleForecastCount] = useState<number>(0);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
+  const [savedHistory, setSavedHistory] = useState<any[]>([]);
   const animTimersRef = useRef<number[]>([]);
+  const sequenceAnchorRef = useRef<number | null>(null);
+
+  const loadPredictionHistory = useCallback(() => {
+    predictionApi
+      .getHistory(5)
+      .then((rows) => {
+        if (Array.isArray(rows)) setSavedHistory(rows);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadPredictionHistory();
+  }, [loadPredictionHistory]);
 
   const clearAnimTimers = useCallback(() => {
     animTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -103,6 +118,7 @@ export const GlucoseMonitorPage: React.FC = () => {
       return prev.slice(prev.length - nextLen);
     });
     setDurationHours(nextHours);
+    sequenceAnchorRef.current = null;
     setPredictionResult(null);
     setPredictionError(null);
     clearAnimTimers();
@@ -152,6 +168,7 @@ export const GlucoseMonitorPage: React.FC = () => {
 
   const handleClearAll = () => {
     setSlotValues(Array(totalSlots).fill(''));
+    sequenceAnchorRef.current = null;
     setUploadStatus(null);
     setUploadError(null);
     setPredictionResult(null);
@@ -311,17 +328,23 @@ export const GlucoseMonitorPage: React.FC = () => {
     clearAnimTimers();
     setVisibleForecastCount(0);
 
+    let readingsSaved = false;
     try {
-      const nowMs = Date.now();
+      if (sequenceAnchorRef.current === null) {
+        sequenceAnchorRef.current = Date.now();
+      }
+      const anchorMs = sequenceAnchorRef.current;
       await glucoseApi.bulkAddReadings(
         validSlots.map((s) => ({
           value: s.num!,
           unit: 'mg/dL',
-          timestamp: new Date(nowMs - s.offsetMins * 60000).toISOString(),
+          // s.offsetMins is <= 0 (e.g. -55..0), so adding shifts into the past
+          timestamp: new Date(anchorMs + s.offsetMins * 60000).toISOString(),
           source: 'manual',
-          allow_duplicate: true,
+          allow_duplicate: false,
         }))
       );
+      readingsSaved = true;
 
       const res = await predictionApi.postPredictions({
         horizon_minutes: durationHours === 2 ? 120 : 60,
@@ -329,7 +352,7 @@ export const GlucoseMonitorPage: React.FC = () => {
         duration_hours: durationHours,
       });
       setPredictionResult(res);
-      await refreshDashboard();
+      loadPredictionHistory();
       const active = getActiveForecastInfo(res);
       if (active) {
         startSequentialAnimation(active.branch.predictions.length, reducedMotion);
@@ -344,6 +367,9 @@ export const GlucoseMonitorPage: React.FC = () => {
         setPredictionError(msg);
       }
     } finally {
+      if (readingsSaved) {
+        await refreshDashboard();
+      }
       setPredicting(false);
     }
   };
@@ -828,10 +854,50 @@ export const GlucoseMonitorPage: React.FC = () => {
               )}
 
               <div className="p-3.5 rounded-2xl bg-gluco-blue-soft/60 border-2 border-gluco-black text-xs font-semibold text-gluco-black">
+                {predictionResult.active_model && (
+                  <span className="font-extrabold uppercase mr-2">
+                    Active Model: {predictionResult.active_model} •
+                  </span>
+                )}
                 {DISCLAIMER_TEXT}
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {savedHistory.length > 0 && (
+        <div className="bg-[#FAF8F2] rounded-3xl p-5 sm:p-6 border-2 border-gluco-black space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl uppercase text-gluco-black">
+              Saved Forecast History
+            </h2>
+            <span className="text-xs font-bold text-gluco-black/60">
+              Persisted ({savedHistory.length})
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {savedHistory.map((item) => (
+              <div
+                key={item.id}
+                className="bg-white rounded-2xl p-3.5 border-2 border-gluco-black space-y-1 text-xs"
+              >
+                <div className="flex items-center justify-between font-extrabold uppercase text-gluco-black">
+                  <span>{item.model_type}</span>
+                  <span>{item.horizon_minutes}m</span>
+                </div>
+                <div className="font-semibold text-gluco-black/75">
+                  Current: {item.current_value} mg/dL →{' '}
+                  {Array.isArray(item.predictions_data) && item.predictions_data.length > 0
+                    ? `${item.predictions_data[item.predictions_data.length - 1].value} mg/dL`
+                    : '—'}
+                </div>
+                <div className="text-[11px] text-gluco-black/55">
+                  {formatLocalDateTime(item.generated_at)}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

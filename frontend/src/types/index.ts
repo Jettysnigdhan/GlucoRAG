@@ -199,12 +199,14 @@ export interface UnifiedPredictionPoint {
 export interface ModelPredictionBranch {
   status: 'available' | 'unavailable';
   reason?: string | null;
+  model_name?: string | null;
   predictions: UnifiedPredictionPoint[];
 }
 
 export interface UnifiedPredictionResponse {
   diabetes_type: 'type_1' | 'type_2' | 'other' | 'unknown';
   prediction_status: 'available' | 'partial' | 'unavailable' | 'no_model_assigned';
+  active_model?: string | null;
   unit: string;
   current_glucose?: number | null;
   trend: string;

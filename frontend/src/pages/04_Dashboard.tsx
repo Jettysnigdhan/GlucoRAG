@@ -14,11 +14,14 @@ export const DashboardPage: React.FC = () => {
   const [unifiedPred, setUnifiedPred] = useState<UnifiedPredictionResponse | null>(null);
 
   useEffect(() => {
+    if (currentGlucose <= 0 || (dashboardData?.predicted_points && dashboardData.predicted_points.length > 0)) {
+      return;
+    }
     predictionApi
       .getPredictions(60)
       .then((res) => setUnifiedPred(res))
       .catch(() => {});
-  }, [currentGlucose]);
+  }, [currentGlucose, dashboardData?.predicted_points]);
 
   const activeUnifiedPoints =
     unifiedPred?.models?.tft?.status === 'available' && unifiedPred.models.tft.predictions.length > 0
@@ -134,9 +137,11 @@ export const DashboardPage: React.FC = () => {
                 <span className="text-xs font-extrabold tracking-wider uppercase text-gluco-black block">
                   NEXT 60 MINUTES
                 </span>
-                {unifiedPred && (
+                {(unifiedPred || dashboardData?.forecast_summary?.model_type) && (
                   <span className="text-[11px] font-semibold text-gluco-black/65">
-                    Routing: {unifiedPred.diabetes_type.replace('_', ' ').toUpperCase()} • Status: {unifiedPred.prediction_status.replace('_', ' ')}
+                    {unifiedPred
+                      ? `Active: ${(unifiedPred.active_model || 'none').toUpperCase()} • ${unifiedPred.diabetes_type.replace('_', ' ').toUpperCase()}`
+                      : `Model: ${dashboardData?.forecast_summary?.model_type}`}
                   </span>
                 )}
               </div>

@@ -97,10 +97,7 @@ def create_bulk_glucose_readings(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    saved: List[GlucoseReading] = []
-    for item in payload.readings:
-        saved.append(GlucoseService.add_reading(current_user.id, item, db))
-    return saved
+    return GlucoseService.add_readings_bulk(current_user.id, payload.readings, db)
 
 
 @router.patch("/readings/{reading_id}", response_model=GlucoseReadingOut)
