@@ -69,6 +69,7 @@ class PredictionService:
         horizon_minutes: int,
         db: Session,
         history_override: Optional[List[float]] = None,
+        duration_hours: Optional[int] = None,
     ) -> UnifiedPredictionResponse:
         now = datetime.datetime.now(datetime.timezone.utc)
 
@@ -164,8 +165,17 @@ class PredictionService:
                 "diabetes_type": "type_1",
             }
 
-            tft_res = tft.predict(history_vals, horizon_minutes=horizon_minutes, static_features=static_features)
-            lstm_res = lstm.predict(history_vals, horizon_minutes=horizon_minutes)
+            tft_res = tft.predict(
+                history_vals,
+                horizon_minutes=horizon_minutes,
+                static_features=static_features,
+                duration_hours=duration_hours,
+            )
+            lstm_res = lstm.predict(
+                history_vals,
+                horizon_minutes=horizon_minutes,
+                duration_hours=duration_hours,
+            )
 
             tft_points = [
                 ModelPredictionPoint(

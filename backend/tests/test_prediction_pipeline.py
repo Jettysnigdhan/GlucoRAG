@@ -102,20 +102,29 @@ def test_other_and_unknown_no_automatic_model_assignment(client):
 def test_type1_tft_and_lstm_wrappers_and_scaler():
     tft = Type1TFTInference()
     assert tft.is_available, f"TFT should load via isolated venv: {tft.unavailable_reason}"
-    valid, err = tft.validate_input([120.0] * 10)
+    valid, err = tft.validate_input([120.0] * 3, duration_hours=1)
     assert not valid
-    assert "96" in (err or "")
+    assert "4" in (err or "")
 
-    res = tft.predict([115.0 + 0.3 * i for i in range(96)], horizon_minutes=60)
-    assert res["status"] == "available"
-    assert len(res["predictions"]) == 4
+    # 1h min=4, max=12
+    res_1h = tft.predict([115.0, 118.0, 121.0, 124.0], horizon_minutes=60, duration_hours=1)
+    assert res_1h["status"] == "available"
+    assert len(res_1h["predictions"]) == 4
+
+    # 2h min=8, max=24
+    res_2h = tft.predict([115.0 + i for i in range(8)], horizon_minutes=60, duration_hours=2)
+    assert res_2h["status"] == "available"
+    assert len(res_2h["predictions"]) == 4
 
     lstm = Type1LSTMInference()
     assert lstm.is_available
     assert lstm.is_scaler_loaded
-    lstm_res = lstm.predict([115.0 + i * 1.5 for i in range(12)], horizon_minutes=60)
-    assert lstm_res["status"] == "available"
-    assert len(lstm_res["predictions"]) == 4
+    lstm_1h = lstm.predict([115.0, 118.0, 121.0, 124.0], horizon_minutes=60, duration_hours=1)
+    assert lstm_1h["status"] == "available"
+    assert len(lstm_1h["predictions"]) == 4
+    lstm_2h = lstm.predict([115.0 + i for i in range(8)], horizon_minutes=60, duration_hours=2)
+    assert lstm_2h["status"] == "available"
+    assert len(lstm_2h["predictions"]) == 4
     scaled = lstm.scale_values([39.6, 424.8])
     assert abs(scaled[0] - 0.0) < 1e-4
     assert abs(scaled[1] - 1.0) < 1e-4

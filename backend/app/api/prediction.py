@@ -34,6 +34,7 @@ def create_prediction(
         horizon,
         db,
         history_override=req.history,
+        duration_hours=req.duration_hours,
     )
 
 

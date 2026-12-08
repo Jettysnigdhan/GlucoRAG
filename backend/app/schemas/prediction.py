@@ -26,6 +26,7 @@ class EnsembleBranch(BaseModel):
 class PredictionSequenceRequest(BaseModel):
     horizon_minutes: int = 60
     history: Optional[List[float]] = None
+    duration_hours: Optional[int] = None
 
 
 class UnifiedPredictionResponse(BaseModel):

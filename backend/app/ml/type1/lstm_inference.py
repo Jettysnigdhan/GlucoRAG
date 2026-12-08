@@ -23,7 +23,11 @@ class Type1LSTMInference:
     directly from the Keras HDF5 weights using h5py + NumPy.
     """
 
-    REQUIRED_SEQUENCE_LENGTH = 12
+    MIN_SEQUENCE_LENGTH_1H = 4
+    MAX_SEQUENCE_LENGTH_1H = 12
+    MIN_SEQUENCE_LENGTH_2H = 8
+    MAX_SEQUENCE_LENGTH_2H = 24
+    REQUIRED_SEQUENCE_LENGTH = 4
     STEP_MINUTES = 5
 
     def __init__(
@@ -116,18 +120,28 @@ class Type1LSTMInference:
         out = float((h @ self._dense_kernel + self._dense_bias)[0])
         return out
 
-    def validate_input(self, history: List[float]) -> Tuple[bool, Optional[str]]:
-        if not history or len(history) < self.REQUIRED_SEQUENCE_LENGTH:
+    def validate_input(
+        self,
+        history: List[float],
+        duration_hours: Optional[int] = None,
+    ) -> Tuple[bool, Optional[str]]:
+        min_len = self.MIN_SEQUENCE_LENGTH_2H if duration_hours == 2 else self.MIN_SEQUENCE_LENGTH_1H
+        if not history or len(history) < min_len:
             return (
                 False,
-                f"Insufficient historical readings for Type 1 LSTM: need at least {self.REQUIRED_SEQUENCE_LENGTH}, got {len(history) if history else 0}.",
+                f"Insufficient historical readings for Type 1 LSTM: need at least {min_len}, got {len(history) if history else 0}.",
             )
         for v in history:
             if v is None or not math.isfinite(float(v)) or float(v) < 20.0 or float(v) > 600.0:
                 return False, f"Invalid glucose reading in history: {v}"
         return True, None
 
-    def predict(self, history: List[float], horizon_minutes: int = 60) -> Dict[str, Any]:
+    def predict(
+        self,
+        history: List[float],
+        horizon_minutes: int = 60,
+        duration_hours: Optional[int] = None,
+    ) -> Dict[str, Any]:
         if not self.is_available:
             return {
                 "status": "unavailable",
@@ -135,7 +149,7 @@ class Type1LSTMInference:
                 "predictions": [],
             }
 
-        valid, err = self.validate_input(history)
+        valid, err = self.validate_input(history, duration_hours=duration_hours)
         if not valid:
             return {
                 "status": "unavailable",
@@ -143,8 +157,14 @@ class Type1LSTMInference:
                 "predictions": [],
             }
 
-        # Use the exact 12-reading lookback window expected by InputLayer([None, 12, 1])
-        window_mgdl = [float(v) for v in history[-self.REQUIRED_SEQUENCE_LENGTH:]]
+        max_len = (
+            self.MAX_SEQUENCE_LENGTH_2H
+            if duration_hours == 2
+            else self.MAX_SEQUENCE_LENGTH_1H
+            if duration_hours == 1
+            else self.MAX_SEQUENCE_LENGTH_2H
+        )
+        window_mgdl = [float(v) for v in history[-max_len:]]
         window_scaled = list(self.scale_values(window_mgdl))
 
         horizon = max(15, min(int(horizon_minutes), 60))

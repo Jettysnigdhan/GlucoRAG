@@ -130,14 +130,13 @@ def test_prediction_with_dynamic_12_and_24_sequences(client):
     d24 = r24.json()
     assert d24["prediction_status"] == "available"
 
-    # Type 1 TFT requires 96 steps -> 12 or 24 readings reports TFT unavailable,
-    # while Type 1 LSTM (12-step input) succeeds and returns 4 forecast points!
+    # Type 1 supports 1h (min 4, max 12) and 2h (min 8, max 24) for both LSTM and TFT
     client.put("/api/users/me/diabetes-type", json={"diabetes_type": "type_1"})
-    r1_short = client.post("/api/predictions", json={"horizon_minutes": 60, "history": seq_24})
+    r1_short = client.post(
+        "/api/predictions",
+        json={"horizon_minutes": 60, "history": [110.0, 114.0, 118.0, 122.0], "duration_hours": 1},
+    )
     assert r1_short.status_code == 200
     d1_short = r1_short.json()
-    assert d1_short["prediction_status"] == "partial"
-    assert d1_short["models"]["tft"]["status"] == "unavailable"
-    assert "96" in (d1_short["models"]["tft"]["reason"] or "")
     assert d1_short["models"]["lstm"]["status"] == "available"
     assert len(d1_short["models"]["lstm"]["predictions"]) == 4

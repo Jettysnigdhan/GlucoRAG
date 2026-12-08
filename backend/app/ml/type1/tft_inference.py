@@ -23,7 +23,11 @@ class Type1TFTInference:
     4-step inverse-normalized outputs.
     """
 
-    REQUIRED_ENCODER_LENGTH = 96
+    MIN_ENCODER_LENGTH_1H = 4
+    MAX_ENCODER_LENGTH_1H = 12
+    MIN_ENCODER_LENGTH_2H = 8
+    MAX_ENCODER_LENGTH_2H = 24
+    REQUIRED_ENCODER_LENGTH = 4
     SUPPORTED_PREDICTION_LENGTH = 4
     SUPPORTED_HORIZON_MINUTES = 60
 
@@ -108,11 +112,16 @@ class Type1TFTInference:
             self.is_available = False
             self.unavailable_reason = f"Failed to start Type 1 TFT worker ({type(exc).__name__}): {exc}"
 
-    def validate_input(self, history: List[float]) -> Tuple[bool, Optional[str]]:
-        if not history or len(history) < self.REQUIRED_ENCODER_LENGTH:
+    def validate_input(
+        self,
+        history: List[float],
+        duration_hours: Optional[int] = None,
+    ) -> Tuple[bool, Optional[str]]:
+        min_len = self.MIN_ENCODER_LENGTH_2H if duration_hours == 2 else self.MIN_ENCODER_LENGTH_1H
+        if not history or len(history) < min_len:
             return (
                 False,
-                f"Insufficient historical readings for Type 1 TFT: need at least {self.REQUIRED_ENCODER_LENGTH}, got {len(history) if history else 0}.",
+                f"Insufficient historical readings for Type 1 TFT: need at least {min_len}, got {len(history) if history else 0}.",
             )
         for v in history:
             if v is None or not math.isfinite(float(v)) or float(v) < 20.0 or float(v) > 600.0:
@@ -124,10 +133,20 @@ class Type1TFTInference:
         history: List[float],
         horizon_minutes: int = 60,
         static_features: Optional[Dict[str, Any]] = None,
+        duration_hours: Optional[int] = None,
     ) -> Dict[str, Any]:
-        valid, err = self.validate_input(history)
+        valid, err = self.validate_input(history, duration_hours=duration_hours)
         if not valid:
             return {"status": "unavailable", "reason": err, "predictions": []}
+
+        max_len = (
+            self.MAX_ENCODER_LENGTH_2H
+            if duration_hours == 2
+            else self.MAX_ENCODER_LENGTH_1H
+            if duration_hours == 1
+            else self.MAX_ENCODER_LENGTH_2H
+        )
+        seq = [float(v) for v in history[-max_len:]]
 
         with self._lock:
             if self._inproc_bundle is not None:
@@ -140,7 +159,8 @@ class Type1TFTInference:
                     pred_len,
                     default_pid,
                     {
-                        "history": [float(v) for v in history[-self.REQUIRED_ENCODER_LENGTH:]],
+                        "history": seq,
+                        "duration_hours": duration_hours,
                         "horizon_minutes": min(int(horizon_minutes), self.SUPPORTED_HORIZON_MINUTES),
                         "static_features": static_features or {},
                     },
@@ -157,7 +177,8 @@ class Type1TFTInference:
 
             try:
                 req = {
-                    "history": [float(v) for v in history[-self.REQUIRED_ENCODER_LENGTH:]],
+                    "history": seq,
+                    "duration_hours": duration_hours,
                     "horizon_minutes": min(int(horizon_minutes), self.SUPPORTED_HORIZON_MINUTES),
                     "static_features": static_features or {},
                 }

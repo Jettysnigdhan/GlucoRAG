@@ -66,7 +66,7 @@ export const forecastApi = {
 export const predictionApi = {
   getPredictions: (minutes = 60) =>
     apiClient.get<UnifiedPredictionResponse>(`/api/predictions?minutes=${minutes}`),
-  postPredictions: (payload: { horizon_minutes: number; history?: number[] }) =>
+  postPredictions: (payload: { horizon_minutes: number; history?: number[]; duration_hours?: number }) =>
     apiClient.post<UnifiedPredictionResponse>('/api/predictions', payload),
   getAvailability: () => apiClient.get<any>('/api/predictions/availability'),
   getHistory: (limit = 20) => apiClient.get<any[]>(`/api/predictions/history?limit=${limit}`),

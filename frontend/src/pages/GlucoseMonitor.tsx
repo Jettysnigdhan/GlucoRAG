@@ -63,6 +63,7 @@ export const GlucoseMonitorPage: React.FC = () => {
   // Duration selection: 1 Hour (12 slots) or 2 Hours (24 slots)
   const [durationHours, setDurationHours] = useState<DurationHours>(1);
   const totalSlots = durationHours === 1 ? 12 : 24;
+  const minRequired = durationHours === 1 ? 4 : 8;
 
   // Dynamic input array of strings, always length = totalSlots (oldest -> Current)
   const [slotValues, setSlotValues] = useState<string[]>(() => Array(12).fill(''));
@@ -129,8 +130,8 @@ export const GlucoseMonitorPage: React.FC = () => {
 
   const completedCount = slots.filter((s) => s.valid).length;
   const invalidSlots = slots.filter((s) => s.error !== null);
-  const missingSlots = slots.filter((s) => !s.valid && s.error === null);
-  const isSequenceReady = completedCount === totalSlots && invalidSlots.length === 0;
+  const isSequenceReady =
+    completedCount >= minRequired && completedCount <= totalSlots && invalidSlots.length === 0;
 
   // Live Glucose Input Graph data (never plots empty slots, never interpolates missing values)
   const liveGraphData = useMemo(() => {
@@ -301,7 +302,7 @@ export const GlucoseMonitorPage: React.FC = () => {
 
   const handlePredict = async () => {
     if (!isSequenceReady) return;
-    const history = slots.map((s) => s.num!);
+    const history = slots.filter((s) => s.valid && s.num !== null).map((s) => s.num!);
     setPredicting(true);
     setPredictionError(null);
     clearAnimTimers();
@@ -311,13 +312,13 @@ export const GlucoseMonitorPage: React.FC = () => {
       const res = await predictionApi.postPredictions({
         horizon_minutes: 60,
         history,
+        duration_hours: durationHours,
       });
       setPredictionResult(res);
       const active = getActiveForecastInfo(res);
-      startSequentialAnimation(
-        active ? active.branch.predictions.length : 4,
-        reducedMotion
-      );
+      if (active) {
+        startSequentialAnimation(active.branch.predictions.length, reducedMotion);
+      }
     } catch (err: any) {
       const msg = err?.message || 'Failed to generate prediction.';
       if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('networkerror')) {
@@ -333,28 +334,7 @@ export const GlucoseMonitorPage: React.FC = () => {
   };
 
   const activeForecast = getActiveForecastInfo(predictionResult);
-  const isFallbackEstimate = Boolean(predictionResult && !activeForecast);
-  const fallbackPoints: UnifiedPredictionPoint[] = useMemo(() => {
-    if (!isFallbackEstimate) return [];
-    const entered = slots.filter((s) => s.valid && s.num !== null).map((s) => s.num!);
-    const lastVal = entered.length > 0 ? entered[entered.length - 1] : 120;
-    const prevVal = entered.length > 1 ? entered[entered.length - 2] : lastVal;
-    const slope = Math.max(-0.5, Math.min(0.6, (lastVal - prevVal) / 5));
-    return [15, 30, 45, 60].map((mins) => {
-      const val = Math.round(Math.max(70, Math.min(180, lastVal + slope * mins * 0.5)) * 10) / 10;
-      const spread = Math.round((3 + 1.2 * Math.sqrt(mins)) * 10) / 10;
-      return {
-        minutes: mins,
-        value: val,
-        lower: Math.round(Math.max(60, val - spread) * 10) / 10,
-        upper: Math.round(Math.min(200, val + spread) * 10) / 10,
-      };
-    });
-  }, [isFallbackEstimate, slots]);
-
-  const forecastPoints: UnifiedPredictionPoint[] = activeForecast
-    ? activeForecast.branch.predictions
-    : fallbackPoints;
+  const forecastPoints: UnifiedPredictionPoint[] = activeForecast?.branch.predictions || [];
   const visibleForecastPoints = forecastPoints.slice(0, visibleForecastCount);
 
   const combinedChartData = [
@@ -453,7 +433,7 @@ export const GlucoseMonitorPage: React.FC = () => {
                   isSequenceReady ? 'bg-gluco-lime text-gluco-black' : 'bg-gluco-yellow text-gluco-black'
                 }`}
               >
-                {completedCount}/{totalSlots} readings entered
+                {completedCount}/{totalSlots} readings entered (min {minRequired})
               </span>
               {invalidSlots.length > 0 && (
                 <span className="text-xs font-bold text-gluco-pink">
@@ -555,12 +535,7 @@ export const GlucoseMonitorPage: React.FC = () => {
                   <span>Fix invalid readings before predicting (must be 20–600 mg/dL, non-zero).</span>
                 ) : (
                   <span>
-                    Missing {missingSlots.length} reading(s):{' '}
-                    {missingSlots
-                      .slice(0, 6)
-                      .map((m) => `#${m.readingNumber} (${m.timeLabel})`)
-                      .join(', ')}
-                    {missingSlots.length > 6 ? ` +${missingSlots.length - 6} more` : ''}.
+                    Enter at least {minRequired} readings for {durationHours} {durationHours === 1 ? 'hour' : 'hours'} ({minRequired - completedCount} more needed).
                   </span>
                 )}
               </div>
