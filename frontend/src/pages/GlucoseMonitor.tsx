@@ -20,6 +20,7 @@ import {
 } from 'recharts';
 import { API_BASE_URL } from '../api/client';
 import { glucoseApi, predictionApi } from '../api/services';
+import { useGluco } from '../store/GlucoContext';
 import {
   UnifiedPredictionResponse,
   UnifiedPredictionPoint,
@@ -60,6 +61,7 @@ const formatLocalDateTime = (iso: string) => {
 };
 
 export const GlucoseMonitorPage: React.FC = () => {
+  const { refreshDashboard } = useGluco();
   // Duration selection: 1 Hour (12 slots) or 2 Hours (24 slots)
   const [durationHours, setDurationHours] = useState<DurationHours>(1);
   const totalSlots = durationHours === 1 ? 12 : 24;
@@ -302,19 +304,32 @@ export const GlucoseMonitorPage: React.FC = () => {
 
   const handlePredict = async () => {
     if (!isSequenceReady) return;
-    const history = slots.filter((s) => s.valid && s.num !== null).map((s) => s.num!);
+    const validSlots = slots.filter((s) => s.valid && s.num !== null);
+    const history = validSlots.map((s) => s.num!);
     setPredicting(true);
     setPredictionError(null);
     clearAnimTimers();
     setVisibleForecastCount(0);
 
     try {
+      const nowMs = Date.now();
+      await glucoseApi.bulkAddReadings(
+        validSlots.map((s) => ({
+          value: s.num!,
+          unit: 'mg/dL',
+          timestamp: new Date(nowMs - s.offsetMins * 60000).toISOString(),
+          source: 'manual',
+          allow_duplicate: true,
+        }))
+      );
+
       const res = await predictionApi.postPredictions({
-        horizon_minutes: 60,
+        horizon_minutes: durationHours === 2 ? 120 : 60,
         history,
         duration_hours: durationHours,
       });
       setPredictionResult(res);
+      await refreshDashboard();
       const active = getActiveForecastInfo(res);
       if (active) {
         startSequentialAnimation(active.branch.predictions.length, reducedMotion);
