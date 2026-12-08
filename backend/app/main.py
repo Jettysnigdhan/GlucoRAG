@@ -2,6 +2,7 @@ import asyncio
 import datetime
 import json
 import logging
+import threading
 from contextlib import asynccontextmanager
 from typing import Set
 
@@ -149,6 +150,10 @@ async def lifespan(app: FastAPI):
         seed_database(db)
     finally:
         db.close()
+
+    # Pre-warm ML models in background so first forecast does not stall
+    from app.ml.model_registry import model_registry
+    threading.Thread(target=model_registry.warm_all, daemon=True).start()
 
     # Start CGM background simulation task
     sim_task = asyncio.create_task(cgm_background_simulator())

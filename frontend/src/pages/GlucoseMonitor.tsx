@@ -302,7 +302,7 @@ export const GlucoseMonitorPage: React.FC = () => {
       for (let step = 2; step <= totalPoints; step++) {
         const timerId = window.setTimeout(() => {
           setVisibleForecastCount(step);
-        }, (step - 1) * 2000);
+        }, (step - 1) * 250);
         animTimersRef.current.push(timerId);
       }
     },

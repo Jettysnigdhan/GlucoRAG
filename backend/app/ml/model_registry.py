@@ -1,3 +1,4 @@
+import threading
 from typing import Any, Dict
 from app.schemas import normalize_diabetes_type
 from app.ml.predictors import get_predictor
@@ -16,30 +17,53 @@ class ModelRegistry:
     """
 
     def __init__(self) -> None:
+        self._locks = {
+            "t1_tft": threading.Lock(),
+            "t1_lstm": threading.Lock(),
+            "t2_lstm": threading.Lock(),
+            "t2_tft": threading.Lock(),
+        }
         self._type1_tft: Type1TFTInference | None = None
         self._type1_lstm: Type1LSTMInference | None = None
         self._type2_lstm: Type2LSTMInference | None = None
         self._type2_tft: Type2TFTInference | None = None
 
     def get_type1_tft(self) -> Type1TFTInference:
-        if self._type1_tft is None:
-            self._type1_tft = Type1TFTInference()
-        return self._type1_tft
+        with self._locks["t1_tft"]:
+            if self._type1_tft is None:
+                self._type1_tft = Type1TFTInference()
+            return self._type1_tft
 
     def get_type1_lstm(self) -> Type1LSTMInference:
-        if self._type1_lstm is None:
-            self._type1_lstm = Type1LSTMInference()
-        return self._type1_lstm
+        with self._locks["t1_lstm"]:
+            if self._type1_lstm is None:
+                self._type1_lstm = Type1LSTMInference()
+            return self._type1_lstm
 
     def get_type2_lstm(self) -> Type2LSTMInference:
-        if self._type2_lstm is None:
-            self._type2_lstm = Type2LSTMInference()
-        return self._type2_lstm
+        with self._locks["t2_lstm"]:
+            if self._type2_lstm is None:
+                self._type2_lstm = Type2LSTMInference()
+            return self._type2_lstm
 
     def get_type2_tft(self) -> Type2TFTInference:
-        if self._type2_tft is None:
-            self._type2_tft = Type2TFTInference()
-        return self._type2_tft
+        with self._locks["t2_tft"]:
+            if self._type2_tft is None:
+                self._type2_tft = Type2TFTInference()
+            return self._type2_tft
+
+    def warm_all(self) -> None:
+        """Pre-load all ML models in background so first prediction request is fast."""
+        for loader in (
+            self.get_type1_lstm,
+            self.get_type2_lstm,
+            self.get_type1_tft,
+            self.get_type2_tft,
+        ):
+            try:
+                loader()
+            except Exception:
+                pass
 
     def get_type2_predictor(self):
         return get_predictor("baseline")
