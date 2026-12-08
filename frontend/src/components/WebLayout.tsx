@@ -40,7 +40,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
     { label: 'Connect CGM', path: '/devices', icon: Radio, badge: 'Soon' },
   ];
 
-  const firstName = (user?.full_name || user?.name || 'Alex').split(' ')[0].toUpperCase();
+  const firstName = (user?.full_name || user?.name || 'User').split(' ')[0].toUpperCase();
   const isDashboard = location.pathname === '/dashboard';
 
   return (
@@ -72,7 +72,7 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
           </span>
           <div className="flex items-baseline gap-1 pl-1 border-l border-gluco-black/20">
             <span className="text-xl font-display text-gluco-black leading-none">
-              {formatGlucose(currentGlucose)}
+              {currentGlucose > 0 ? formatGlucose(currentGlucose) : '—'}
             </span>
             <span className="text-[11px] font-bold text-gluco-black/60">
               {formatUnitLabel()}

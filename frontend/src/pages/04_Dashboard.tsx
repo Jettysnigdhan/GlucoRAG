@@ -47,13 +47,16 @@ export const DashboardPage: React.FC = () => {
     ? dashboardData.predicted_points
     : [];
 
-  const chartPoints = [
-    { label: 'Now', value: currentGlucose },
-    ...predictions.map((p) => ({
-      label: `+${p.minutes}`,
-      value: p.value,
-    })),
-  ];
+  const chartPoints =
+    currentGlucose > 0 || predictions.length > 0
+      ? [
+          ...(currentGlucose > 0 ? [{ label: 'Now', value: currentGlucose }] : []),
+          ...predictions.map((p) => ({
+            label: `+${p.minutes}`,
+            value: p.value,
+          })),
+        ]
+      : [];
 
   const statusLabel =
     status === 'in_range' ? 'IN RANGE' : status === 'high' ? 'HIGH' : 'LOW';
@@ -78,7 +81,7 @@ export const DashboardPage: React.FC = () => {
 
             <div className="flex items-baseline gap-2 my-2">
               <span className="text-[72px] sm:text-[84px] font-display tracking-tight text-gluco-black leading-[0.9]">
-                {formatGlucose(currentGlucose)}
+                {currentGlucose > 0 ? formatGlucose(currentGlucose) : '—'}
               </span>
               <span className="font-body font-extrabold text-xl sm:text-2xl text-gluco-black">
                 {formatUnitLabel()}
@@ -201,7 +204,7 @@ export const DashboardPage: React.FC = () => {
               24-Hour Stats
             </span>
             <span className="text-[11px] font-semibold text-gluco-black/60">
-              {stats?.readings_count ?? 288} readings
+              {stats?.readings_count ?? 0} readings
             </span>
           </div>
 
@@ -210,7 +213,7 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <div className="text-[10px] font-bold text-gluco-black/60 uppercase">Time In Target</div>
                 <div className="text-2xl font-display text-emerald-700 leading-none mt-0.5">
-                  {stats?.in_range_percentage ?? 85.4}%
+                  {stats?.readings_count ? `${stats.in_range_percentage}%` : '—'}
                 </div>
               </div>
               <div className="text-xs font-semibold text-gluco-black/70">
@@ -222,7 +225,7 @@ export const DashboardPage: React.FC = () => {
               <div>
                 <div className="text-[10px] font-bold text-gluco-black/60 uppercase">Estimated A1C</div>
                 <div className="text-2xl font-display text-gluco-blue leading-none mt-0.5">
-                  {stats?.estimated_a1c ?? 6.1}%
+                  {stats?.readings_count ? `${stats.estimated_a1c}%` : '—'}
                 </div>
               </div>
               <div className="text-xs font-semibold text-gluco-black/70">eAG</div>
@@ -293,13 +296,15 @@ export const DashboardPage: React.FC = () => {
               <span className="font-extrabold text-[11px] uppercase tracking-wider text-gluco-black/60">TOP INSIGHT</span>
               <Lightbulb className="w-4 h-4" />
             </div>
-            <h3 className="font-display text-2xl uppercase leading-tight text-gluco-black">Higher After Meals</h3>
+            <h3 className="font-display text-2xl uppercase leading-tight text-gluco-black">
+              {dashboardData?.recent_insights?.[0]?.title || 'No Insights Yet'}
+            </h3>
             <p className="text-xs font-medium text-gluco-black/70 mt-1">
-              View live Trends, Patterns, and Lifestyle insights from your readings.
+              {dashboardData?.recent_insights?.[0]?.description || 'Add glucose readings to generate Trends, Patterns, and Lifestyle insights.'}
             </p>
           </div>
           <div className="flex items-center justify-between mt-4 pt-2 border-t border-gluco-black/15 text-xs font-bold text-gluco-black/70">
-            <span>Patterns Active</span>
+            <span>{dashboardData?.recent_insights?.length ? `${dashboardData.recent_insights.length} Insights` : 'Waiting for data'}</span>
             <div className="w-7 h-7 rounded-full bg-gluco-lime border-2 border-gluco-black flex items-center justify-center">
               <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>

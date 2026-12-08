@@ -31,24 +31,24 @@ export const SettingsPage: React.FC = () => {
   const { logout } = useAuth();
 
   const [profile, setProfile] = useState<Profile>({
-    id: 1,
-    user_id: 1,
-    name: 'Alex',
-    age: 24,
-    weight: 68,
-    height: 170,
-    diabetes_type: 'type_1',
+    id: 0,
+    user_id: 0,
+    name: '',
+    age: 0,
+    weight: 0,
+    height: 0,
+    diabetes_type: 'unknown',
     timezone: 'UTC',
-    bio: 'Small Steps, Big Progress',
+    bio: '',
     avatar_type: 'blue_blob',
   });
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isEditingDiabetes, setIsEditingDiabetes] = useState(false);
-  const [diabetesTypeInput, setDiabetesTypeInput] = useState<DiabetesTypeCode>('type_1');
-  const [nameInput, setNameInput] = useState('Alex');
-  const [ageInput, setAgeInput] = useState('24');
-  const [weightInput, setWeightInput] = useState('68');
-  const [heightInput, setHeightInput] = useState('170');
+  const [diabetesTypeInput, setDiabetesTypeInput] = useState<DiabetesTypeCode>('unknown');
+  const [nameInput, setNameInput] = useState('');
+  const [ageInput, setAgeInput] = useState('');
+  const [weightInput, setWeightInput] = useState('');
+  const [heightInput, setHeightInput] = useState('');
 
   const [settings, setSettings] = useState<UserSettings>({
     unit: 'mg/dL',

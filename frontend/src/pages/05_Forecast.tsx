@@ -67,15 +67,20 @@ export const ForecastPage: React.FC = () => {
     ? [visiblePredictions[0], visiblePredictions[1], visiblePredictions[visiblePredictions.length - 1]]
     : visiblePredictions;
 
-  const chartSeries = [
-    { minutes: 'Now', value: currentGlucose, lower: currentGlucose, upper: currentGlucose },
-    ...visiblePredictions.map((p) => ({
-      minutes: `+${p.minutes}`,
-      value: p.value,
-      lower: p.lower,
-      upper: p.upper,
-    })),
-  ];
+  const chartSeries =
+    currentGlucose > 0 || visiblePredictions.length > 0
+      ? [
+          ...(currentGlucose > 0
+            ? [{ minutes: 'Now', value: currentGlucose, lower: currentGlucose, upper: currentGlucose }]
+            : []),
+          ...visiblePredictions.map((p) => ({
+            minutes: `+${p.minutes}`,
+            value: p.value,
+            lower: p.lower,
+            upper: p.upper,
+          })),
+        ]
+      : [];
 
   const handleRangeSelect = (mode: '30' | '60' | 'custom') => {
     setRangeMode(mode);
