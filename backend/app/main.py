@@ -174,10 +174,11 @@ app = FastAPI(
 # CORS
 cors_origins = settings.get_cors_origins()
 use_wildcard = "*" in cors_origins
+default_origin_regex = r"^https://.*\.vercel\.app$|^http://(localhost|127\.0\.0\.1)(:\d+)?$"
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[] if use_wildcard else cors_origins,
-    allow_origin_regex=".*" if use_wildcard else None,
+    allow_origin_regex=".*" if use_wildcard else default_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
