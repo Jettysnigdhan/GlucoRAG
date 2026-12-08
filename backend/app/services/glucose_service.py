@@ -7,6 +7,7 @@ from sqlalchemy import desc
 from app.models import GlucoseReading
 from app.schemas import GlucoseReadingCreate, GlucoseReadingUpdate, GlucoseStatsOut
 from app.services.cgm_service import calculate_trend_and_status
+from app.services.alert_service import AlertService
 
 
 def _ensure_utc(ts: datetime.datetime) -> datetime.datetime:
@@ -110,6 +111,13 @@ class GlucoseService:
         db.add(reading)
         db.commit()
         db.refresh(reading)
+        AlertService.check_and_create_alerts(
+            user_id,
+            val_mgdl,
+            None,
+            db,
+            prev_val=prev_reading.value if prev_reading else None,
+        )
         return reading
 
     @staticmethod

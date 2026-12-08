@@ -76,6 +76,7 @@ export const alertsApi = {
   getAlerts: (type?: string) => apiClient.get<Alert[]>(`/api/alerts${type && type !== 'all' ? `?type=${type}` : ''}`),
   getUnread: () => apiClient.get<Alert[]>('/api/alerts/unread'),
   markAsRead: (id: number) => apiClient.patch<Alert>(`/api/alerts/${id}/read`, {}),
+  evaluate: () => apiClient.post<Alert[]>('/api/alerts/evaluate'),
 };
 
 export const insightsApi = {

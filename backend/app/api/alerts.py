@@ -16,7 +16,17 @@ def get_alerts(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    AlertService.evaluate_from_latest_patient_data(current_user.id, db)
     return AlertService.get_alerts(current_user.id, db, filter_type=type)
+
+
+@router.post("/evaluate", response_model=List[AlertOut])
+def evaluate_alerts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    AlertService.evaluate_from_latest_patient_data(current_user.id, db)
+    return AlertService.get_alerts(current_user.id, db)
 
 @router.get("/unread", response_model=List[AlertOut])
 def get_unread_alerts(

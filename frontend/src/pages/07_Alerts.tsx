@@ -59,18 +59,17 @@ export const AlertsPage: React.FC = () => {
     setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, is_read: true } : a)));
   };
 
-  const triggerTestAlert = () => {
-    const testAlert: Alert = {
-      id: Date.now(),
-      type: 'predicted_high',
-      title: 'Simulated High Forecast',
-      message: 'Predictive algorithm projected rapid +35 mg/dL velocity.',
-      value: 165,
-      predicted_value: 195,
-      is_read: false,
-      timestamp: 'Just now',
-    };
-    setAlerts((prev) => [testAlert, ...prev]);
+  const triggerEvaluateAlerts = async () => {
+    try {
+      const updated = await alertsApi.evaluate();
+      setAlerts(
+        filter === 'all'
+          ? updated
+          : updated.filter((a) => (filter === 'high' ? a.type.includes('high') : a.type.includes('low')))
+      );
+    } catch {
+      // keep existing alerts if backend unavailable
+    }
   };
 
   const getCardStyle = (type: string) => {
@@ -97,11 +96,11 @@ export const AlertsPage: React.FC = () => {
 
         <div className="flex items-center gap-2.5">
           <button
-            onClick={triggerTestAlert}
+            onClick={triggerEvaluateAlerts}
             className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 bg-gluco-yellow rounded-xl border-2 border-gluco-black font-bold text-xs uppercase hover:opacity-90"
           >
             <AlertCircle className="w-4 h-4" />
-            <span>Simulate Alert</span>
+            <span>Check Readings</span>
           </button>
           <div className="w-10 h-10 rounded-full bg-white border-2 border-gluco-black flex items-center justify-center">
             <Bell className="w-5 h-5 text-gluco-black stroke-[2.2]" />

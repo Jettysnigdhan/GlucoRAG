@@ -13,6 +13,7 @@ from app.schemas.prediction import (
     UnifiedPredictionResponse,
 )
 from app.ml.model_registry import model_registry
+from app.services.alert_service import AlertService
 
 SAFETY_DISCLAIMER = (
     "Predictions are model estimates, not confirmed CGM measurements. "
@@ -228,6 +229,14 @@ class PredictionService:
                 )
                 db.add(db_pred)
                 db.commit()
+                if primary_points and current_glucose is not None:
+                    AlertService.check_and_create_alerts(
+                        user_id,
+                        current_glucose,
+                        primary_points[-1].value,
+                        db,
+                        horizon_minutes=primary_points[-1].minutes,
+                    )
 
             return UnifiedPredictionResponse(
                 diabetes_type="type_1",
