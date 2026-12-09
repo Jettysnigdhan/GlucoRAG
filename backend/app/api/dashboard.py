@@ -42,7 +42,8 @@ def get_dashboard(
     alerts = AlertService.get_alerts(current_user.id, db)[:3]
     alert_outs = [AlertOut.model_validate(a) for a in alerts]
 
-    # 6. Insights
+    # 6. Insights (recompute from latest patient readings)
+    InsightService.generate_and_update_insights(current_user.id, db)
     insights = InsightService.get_insights(current_user.id, db)[:4]
     insight_outs = [InsightOut.model_validate(i) for i in insights]
 

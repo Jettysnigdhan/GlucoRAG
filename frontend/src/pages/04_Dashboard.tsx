@@ -247,20 +247,13 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div>
             <button
               onClick={() => navigate('/monitor')}
               className="w-full py-2.5 bg-gluco-lime text-gluco-black rounded-2xl border-2 border-gluco-black font-display text-sm uppercase tracking-wider hover:bg-gluco-lime-light transition-colors flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4 stroke-[2.8]" />
               <span>Manual Monitor</span>
-            </button>
-            <button
-              onClick={() => navigate('/log')}
-              className="w-full py-2.5 bg-white text-gluco-black rounded-2xl border-2 border-gluco-black font-display text-sm uppercase tracking-wider hover:bg-zinc-50 transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Plus className="w-4 h-4 stroke-[2.8]" />
-              <span>Log Meal</span>
             </button>
           </div>
         </div>

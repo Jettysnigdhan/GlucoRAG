@@ -23,9 +23,6 @@ export const MobileFrame: React.FC<Props> = ({ children, showNav = true }) => {
     { num: '05', title: 'Forecast', path: '/forecast' },
     { num: '06', title: 'Insights', path: '/insights' },
     { num: '07', title: 'Alerts', path: '/alerts' },
-    { num: '08', title: 'Log Meals & Activity', path: '/log' },
-    { num: '09', title: 'AI Coach', path: '/coach' },
-    { num: '10', title: 'Learn / Education', path: '/learn' },
     { num: '11', title: 'Profile', path: '/profile' },
     { num: '12', title: 'Settings', path: '/settings' },
   ];

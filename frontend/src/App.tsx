@@ -10,7 +10,6 @@ import { DashboardPage } from './pages/04_Dashboard';
 import { ForecastPage } from './pages/05_Forecast';
 import { InsightsPage } from './pages/06_Insights';
 import { AlertsPage } from './pages/07_Alerts';
-import { LogPage } from './pages/08_Log';
 import { SettingsPage } from './pages/12_Settings';
 import { ConnectDevicePage } from './pages/03_ConnectDevice';
 import { GlucoseMonitorPage } from './pages/GlucoseMonitor';
@@ -111,14 +110,6 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute>
                   <WebLayout><AlertsPage /></WebLayout>
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/log"
-              element={
-                <ProtectedRoute>
-                  <WebLayout><LogPage /></WebLayout>
                 </ProtectedRoute>
               }
             />

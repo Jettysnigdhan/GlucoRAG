@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, TrendingUp, ClipboardList, BarChart2, User } from 'lucide-react';
+import { Home, TrendingUp, BarChart2, User } from 'lucide-react';
 
 interface BottomNavProps {
   fixed?: boolean;
@@ -13,7 +13,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({ fixed = false }) => {
   const tabs = [
     { id: 'home', label: 'Home', path: '/dashboard', icon: Home },
     { id: 'forecast', label: 'Forecast', path: '/forecast', icon: TrendingUp },
-    { id: 'log', label: 'Log', path: '/log', icon: ClipboardList },
     { id: 'insights', label: 'Insights', path: '/insights', icon: BarChart2 },
     { id: 'me', label: 'Me', path: '/settings', icon: User },
   ];

@@ -98,7 +98,36 @@ class InsightService:
                 )
             )
 
-            # 3. Pattern: Post-meal vs Pre-meal/Overall
+            # 3. Pattern: Trajectory & Range from recorded readings
+            if total >= 2:
+                mid = total // 2
+                first_avg = sum(values[:mid]) / len(values[:mid])
+                second_avg = sum(values[mid:]) / len(values[mid:])
+                traj_delta = second_avg - first_avg
+                min_v, max_v = min(values), max(values)
+                if traj_delta >= 15.0:
+                    traj_title = "Rising Glucose Pattern"
+                    traj_sev = "warning"
+                elif traj_delta <= -15.0:
+                    traj_title = "Falling Glucose Pattern"
+                    traj_sev = "warning"
+                else:
+                    traj_title = "Stable Glucose Pattern"
+                    traj_sev = "success"
+                sign = "+" if traj_delta >= 0 else ""
+                computed.append(
+                    Insight(
+                        user_id=user_id,
+                        title=traj_title,
+                        description=f"Recent readings shifted {sign}{traj_delta:.1f} mg/dL (range {min_v:.0f}–{max_v:.0f} mg/dL across {total} readings).",
+                        category="pattern",
+                        severity=traj_sev,
+                        delta_value=round(traj_delta, 1),
+                        timestamp=now - datetime.timedelta(minutes=12),
+                    )
+                )
+
+            # 4. Pattern: Post-meal vs Pre-meal/Overall
             after_meal_vals = [float(r.value) for r in readings if r.context == "after_meal"]
             fasting_vals = [float(r.value) for r in readings if r.context in ("fasting", "before_meal")]
 
@@ -202,17 +231,45 @@ class InsightService:
                 )
             )
         else:
-            computed.append(
-                Insight(
-                    user_id=user_id,
-                    title="Log Activity for Lifestyle Insights",
-                    description="No exercise sessions logged yet. Add walks or workouts in Log to track impact.",
-                    category="activity",
-                    severity="info",
-                    delta_value=0.0,
-                    timestamp=now - datetime.timedelta(minutes=30),
+            if readings:
+                values = [float(r.value) for r in readings if r.value is not None]
+                high_count = sum(1 for v in values if v > high_thresh)
+                low_count = sum(1 for v in values if v < low_thresh)
+                if low_count > 0:
+                    life_title = "Hypoglycemia Prevention Focus"
+                    life_desc = f"{low_count} reading(s) fell below {int(low_thresh)} mg/dL. Keep fast-acting carbs accessible and monitor closely."
+                    life_sev = "warning"
+                elif high_count > 0:
+                    life_title = "Post-Peak Activity Opportunity"
+                    life_desc = f"{high_count} reading(s) exceeded {int(high_thresh)} mg/dL. A 15-minute walk after meals can help smooth peaks."
+                    life_sev = "info"
+                else:
+                    life_title = "Consistent Daily Stability"
+                    life_desc = "All recorded readings stayed within your target range. Maintain your current meal and activity routine."
+                    life_sev = "success"
+                computed.append(
+                    Insight(
+                        user_id=user_id,
+                        title=life_title,
+                        description=life_desc,
+                        category="lifestyle",
+                        severity=life_sev,
+                        delta_value=float(len(values)),
+                        timestamp=now - datetime.timedelta(minutes=30),
+                    )
                 )
-            )
+            else:
+                computed.append(
+                    Insight(
+                        user_id=user_id,
+                        title="Enter Readings for Lifestyle Insights",
+                        description="Add glucose readings in Glucose Monitor to receive personalized lifestyle guidance.",
+                        category="lifestyle",
+                        severity="info",
+                        delta_value=0.0,
+                        timestamp=now - datetime.timedelta(minutes=30),
+                    )
+                )
 
         # Replace stored computed insights for this user with fresh patient-data insights
         db.query(Insight).filter(Insight.user_id == user_id).delete()

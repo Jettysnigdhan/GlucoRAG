@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Home, TrendingUp, ClipboardList, BarChart2, Bell, Settings,
+  Home, TrendingUp, BarChart2, Bell, Settings,
   Radio, ChevronLeft, ChevronRight, Activity
 } from 'lucide-react';
 import { useGluco } from '../store/GlucoContext';
@@ -35,7 +35,6 @@ export const WebLayout: React.FC<Props> = ({ children }) => {
     { label: 'Forecast', path: '/forecast', icon: TrendingUp, badge: '60m' },
     { label: 'Insights', path: '/insights', icon: BarChart2, badge: null },
     { label: 'Alerts', path: '/alerts', icon: Bell, badge: unreadAlertCount > 0 ? `${unreadAlertCount}` : null },
-    { label: 'Log', path: '/log', icon: ClipboardList, badge: null },
     { label: 'Profile & Settings', path: '/settings', icon: Settings, badge: null },
     { label: 'Connect CGM', path: '/devices', icon: Radio, badge: 'Soon' },
   ];
