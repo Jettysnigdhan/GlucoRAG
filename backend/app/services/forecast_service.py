@@ -89,3 +89,46 @@ class ForecastService:
             summary=summary,
             predictions=pred_points
         )
+
+    @staticmethod
+    def simulate_from_readings(
+        readings: List[float],
+        horizon_minutes: int = 60,
+        age: int = 24,
+        bmi: float = 23.5,
+        diabetes_type: str = "Type 1",
+    ) -> ForecastResponse:
+        model_name = settings.ML_MODEL_TYPE
+        predictor = get_predictor(model_name)
+        history_vals = [float(v) for v in readings[-24:]] if readings else [124.0, 125.0, 126.0, 128.0]
+        current_val = history_vals[-1]
+
+        static_features = {
+            "age": age,
+            "bmi": bmi,
+            "diabetes_type": diabetes_type,
+        }
+        raw_predictions = predictor.predict(history_vals, horizon_minutes=horizon_minutes, static_features=static_features)
+        pred_points = [
+            PredictionPoint(minutes=p["minutes"], value=p["value"], lower=p["lower"], upper=p["upper"])
+            for p in raw_predictions
+        ]
+        end_val = pred_points[-1].value if pred_points else current_val
+        delta = end_val - current_val
+        if delta > 20:
+            summary = "Glucose is expected to rise gradually, but remain within the target range." if end_val <= 180 else "Glucose may rise above 180 mg/dL over the next hour."
+        elif delta < -20:
+            summary = "Glucose is projected to drop over the next hour—monitor for lows." if end_val < 70 else "Glucose is projected to decrease gently."
+        else:
+            summary = "Glucose is projected to stay steady within your target range."
+
+        active_label = "EPS-TFT (PyTorch)" if getattr(predictor, "is_pytorch_model_loaded", False) else f"TFT-Aligned {model_name.capitalize()}"
+        return ForecastResponse(
+            current=current_val,
+            unit="mg/dL",
+            horizon=horizon_minutes,
+            model_type=active_label,
+            confidence_level=0.95,
+            summary=summary,
+            predictions=pred_points,
+        )

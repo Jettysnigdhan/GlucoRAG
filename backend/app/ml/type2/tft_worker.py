@@ -135,7 +135,7 @@ def run_inference(bundle: dict, req: dict) -> dict:
                 break
 
     if len(enc_times) != actual_enc_len:
-        enc_times = [now - datetime.timedelta(minutes=5 * (actual_enc_len - 1 - i)) for i in range(actual_enc_len)]
+        enc_times = [now - datetime.timedelta(minutes=15 * (actual_enc_len - 1 - i)) for i in range(actual_enc_len)]
 
     last_ts = enc_times[-1]
     dec_times = [last_ts + datetime.timedelta(minutes=step_minutes * (i + 1)) for i in range(pred_len)]
@@ -190,12 +190,13 @@ def run_inference(bundle: dict, req: dict) -> dict:
         out = slot["model"](batch_x)
         q_tensor = out["prediction"][0].detach().cpu().numpy()
 
-    predictions = []
+    native_mins: list[float] = []
+    native_q10: list[float] = []
+    native_q50: list[float] = []
+    native_q90: list[float] = []
     n_outputs = q_tensor.shape[1] if q_tensor.ndim == 2 else 1
     for idx in range(q_tensor.shape[0]):
         mins = (idx + 1) * step_minutes
-        if mins > horizon_minutes:
-            continue
         if n_outputs >= 6:
             q10 = float(q_tensor[idx, 1])
             q50 = float(q_tensor[idx, 3])
@@ -211,14 +212,33 @@ def run_inference(bundle: dict, req: dict) -> dict:
         if not (math.isfinite(q10) and math.isfinite(q50) and math.isfinite(q90)):
             return {"status": "unavailable", "reason": "Non-finite Type 2 TFT output generated.", "predictions": []}
 
-        predictions.append(
-            {
-                "minutes": mins,
-                "value": round(q50, 1),
-                "lower": round(min(q10, q50), 1),
-                "upper": round(max(q90, q50), 1),
-            }
-        )
+        native_mins.append(float(mins))
+        native_q10.append(q10)
+        native_q50.append(q50)
+        native_q90.append(q90)
+
+    # Resample native TFT grid (10m/20m) onto exact 15-minute prediction intervals
+    import numpy as np
+
+    max_horizon = min(horizon_minutes, 120 if use_2h else 60)
+    target_mins = [m for m in range(15, max_horizon + 1, 15)]
+    predictions = []
+    if native_mins and target_mins:
+        interp_q10 = np.interp(target_mins, native_mins, native_q10)
+        interp_q50 = np.interp(target_mins, native_mins, native_q50)
+        interp_q90 = np.interp(target_mins, native_mins, native_q90)
+        for mins, q10_v, q50_v, q90_v in zip(target_mins, interp_q10, interp_q50, interp_q90):
+            q10_f = float(q10_v)
+            q50_f = float(q50_v)
+            q90_f = float(q90_v)
+            predictions.append(
+                {
+                    "minutes": int(mins),
+                    "value": round(q50_f, 1),
+                    "lower": round(min(q10_f, q50_f), 1),
+                    "upper": round(max(q90_f, q50_f), 1),
+                }
+            )
 
     return {
         "status": "available",

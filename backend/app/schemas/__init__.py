@@ -227,6 +227,13 @@ class ForecastResponse(BaseModel):
 class ForecastRequest(BaseModel):
     horizon_minutes: Optional[int] = 60
 
+class SimulateForecastRequest(BaseModel):
+    readings: List[float]
+    horizon_minutes: int = 60
+    age: int = 24
+    bmi: float = 23.5
+    diabetes_type: str = "Type 1"
+
 # --- Alert Schemas ---
 class AlertOut(BaseModel):
     id: int

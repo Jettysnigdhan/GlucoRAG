@@ -61,6 +61,8 @@ export const glucoseApi = {
 export const forecastApi = {
   getForecast: (minutes = 60) => apiClient.get<ForecastResponse>(`/api/forecast?minutes=${minutes}`),
   postForecast: (horizon_minutes = 60) => apiClient.post<ForecastResponse>('/api/forecast', { horizon_minutes }),
+  simulate: (payload: { readings: number[]; horizon_minutes?: number; age?: number; bmi?: number; diabetes_type?: string }) =>
+    apiClient.post<ForecastResponse>('/api/forecast/simulate', payload),
 };
 
 export const predictionApi = {

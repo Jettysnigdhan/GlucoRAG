@@ -122,8 +122,8 @@ class BaseMockCGMProvider(CGMProvider):
     def get_history(self, user_id: int, hours: int = 24) -> List[CGMReading]:
         readings = []
         now = datetime.datetime.now(datetime.timezone.utc)
-        # Generate readings at 5 minute intervals backwards
-        total_points = int(hours * 60 / 5)
+        # Generate readings at 15 minute intervals backwards
+        total_points = int(hours * 60 / 15)
         
         current_val = 128.0  # target close to screenshot current
         readings.append(CGMReading(
@@ -138,7 +138,7 @@ class BaseMockCGMProvider(CGMProvider):
         # Walk backward
         val = current_val
         for i in range(1, total_points):
-            pt_time = now - datetime.timedelta(minutes=i * 5)
+            pt_time = now - datetime.timedelta(minutes=i * 15)
             # reverse drift
             hour = pt_time.hour + pt_time.minute / 60.0
             base = 110.0 + 15.0 * math.sin((hour - 7.0) * math.pi / 8.0)

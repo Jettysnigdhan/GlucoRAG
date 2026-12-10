@@ -62,13 +62,13 @@ const formatLocalDateTime = (iso: string) => {
 
 export const GlucoseMonitorPage: React.FC = () => {
   const { refreshDashboard } = useGluco();
-  // Duration selection: 1 Hour (12 slots) or 2 Hours (24 slots)
+  // Duration selection: 1 Hour (4 slots @ 15m) or 2 Hours (8 slots @ 15m)
   const [durationHours, setDurationHours] = useState<DurationHours>(1);
-  const totalSlots = durationHours === 1 ? 12 : 24;
+  const totalSlots = durationHours === 1 ? 4 : 8;
   const minRequired = durationHours === 1 ? 4 : 8;
 
   // Dynamic input array of strings, always length = totalSlots (oldest -> Current)
-  const [slotValues, setSlotValues] = useState<string[]>(() => Array(12).fill(''));
+  const [slotValues, setSlotValues] = useState<string[]>(() => Array(4).fill(''));
 
   // File upload state (CSV / PDF)
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
@@ -107,10 +107,10 @@ export const GlucoseMonitorPage: React.FC = () => {
     return () => clearAnimTimers();
   }, [clearAnimTimers]);
 
-  // Switch between 1 Hour (12) and 2 Hours (24), preserving tail values aligned to Current
+  // Switch between 1 Hour (4) and 2 Hours (8), preserving tail values aligned to Current
   const handleDurationChange = (nextHours: DurationHours) => {
     if (nextHours === durationHours) return;
-    const nextLen = nextHours === 1 ? 12 : 24;
+    const nextLen = nextHours === 1 ? 4 : 8;
     setSlotValues((prev) => {
       if (nextLen > prev.length) {
         return [...Array(nextLen - prev.length).fill(''), ...prev];
@@ -125,10 +125,10 @@ export const GlucoseMonitorPage: React.FC = () => {
     setVisibleForecastCount(0);
   };
 
-  // Build slot metadata (Reading 01..N, relative timestamp -55 min..Current or -115 min..Current)
+  // Build slot metadata (Reading 01..N, relative timestamp -45 min..Current or -105 min..Current)
   const slots = useMemo(() => {
     return slotValues.map((raw, idx) => {
-      const offsetMins = -(totalSlots - 1 - idx) * 5;
+      const offsetMins = -(totalSlots - 1 - idx) * 15;
       const isCurrent = idx === totalSlots - 1;
       const timeLabel = isCurrent ? 'Current' : `${offsetMins} min`;
       const axisLabel = isCurrent ? 'Now' : `${offsetMins}m`;
@@ -192,7 +192,7 @@ export const GlucoseMonitorPage: React.FC = () => {
       return;
     }
 
-    // If timestamps exist on all items, map relative to the latest timestamp in 5-min buckets
+    // If timestamps exist on all items, map relative to the latest timestamp in 15-min buckets
     const hasTimestamps = validItems.every((it) => it.timestamp && !Number.isNaN(new Date(it.timestamp).getTime()));
     const nextSlots = Array(totalSlots).fill('');
     let mappedCount = 0;
@@ -205,7 +205,7 @@ export const GlucoseMonitorPage: React.FC = () => {
 
       for (const item of sorted) {
         const diffMins = Math.round((new Date(item.timestamp!).getTime() - latestMs) / 60000);
-        const bucketIdx = totalSlots - 1 + Math.round(diffMins / 5);
+        const bucketIdx = totalSlots - 1 + Math.round(diffMins / 15);
         if (bucketIdx >= 0 && bucketIdx < totalSlots) {
           nextSlots[bucketIdx] = String(item.value);
         }
@@ -222,7 +222,7 @@ export const GlucoseMonitorPage: React.FC = () => {
     }
 
     setSlotValues(nextSlots);
-    setUploadStatus(`Populated ${mappedCount} of ${totalSlots} 5-minute slots from uploaded file.`);
+    setUploadStatus(`Populated ${mappedCount} of ${totalSlots} 15-minute slots from uploaded file.`);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -416,7 +416,7 @@ export const GlucoseMonitorPage: React.FC = () => {
             GLUCOSE MONITOR
           </h1>
           <p className="text-sm font-medium text-gluco-black/75 mt-1">
-            Dynamic historical CGM sequence input (5-minute intervals) with automatic live graphing and 60-minute forecasting.
+            Dynamic historical CGM sequence input (15-minute intervals) with automatic live graphing and {durationHours === 2 ? '120' : '60'}-minute forecasting.
           </p>
         </div>
 
@@ -431,7 +431,7 @@ export const GlucoseMonitorPage: React.FC = () => {
           }`}
         >
           <TrendingUp className="w-5 h-5 stroke-[2.5]" />
-          <span>{predicting ? 'Predicting...' : 'Predict Next 60 Minutes'}</span>
+          <span>{predicting ? 'Predicting...' : `Predict Next ${durationHours === 2 ? '120' : '60'} Minutes`}</span>
         </button>
       </div>
 
@@ -445,7 +445,7 @@ export const GlucoseMonitorPage: React.FC = () => {
                 Historical Glucose Readings
               </h2>
               <p className="text-xs font-medium text-gluco-black/65">
-                5-minute intervals ending at Current ({durationHours === 1 ? '60' : '120'} minutes total).
+                15-minute intervals ending at Current ({durationHours === 1 ? '60' : '120'} minutes total).
               </p>
             </div>
 
@@ -664,7 +664,7 @@ export const GlucoseMonitorPage: React.FC = () => {
             }`}
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>{predicting ? 'Running Forecast...' : `Predict Next 60 Minutes (${completedCount}/${totalSlots})`}</span>
+            <span>{predicting ? 'Running Forecast...' : `Predict Next ${durationHours === 2 ? '120' : '60'} Minutes (${completedCount}/${totalSlots})`}</span>
           </button>
         </div>
       </div>
@@ -675,7 +675,7 @@ export const GlucoseMonitorPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl uppercase text-gluco-black">
-                60-Minute Prediction Output
+                {durationHours === 2 ? '120' : '60'}-Minute Prediction Output
               </h2>
               <p className="text-xs font-medium text-gluco-black/65">
                 Sequential 2-second forecast reveal based on your validated diabetes-type routing.
