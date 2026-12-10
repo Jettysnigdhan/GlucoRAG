@@ -23,9 +23,9 @@ class Type2TFTInference:
     """
 
     MIN_ENCODER_LENGTH_1H = 4
-    MAX_ENCODER_LENGTH_1H = 12
+    MAX_ENCODER_LENGTH_1H = 4
     MIN_ENCODER_LENGTH_2H = 8
-    MAX_ENCODER_LENGTH_2H = 24
+    MAX_ENCODER_LENGTH_2H = 8
 
     def __init__(
         self,

@@ -267,7 +267,7 @@ class PredictionService:
 
         # Case 4: Type 2 -> route to Type 2 TFT + Type 2 LSTM (1hr/2hr) with min 4/max 12 (1h) & min 8/max 24 (2h)
         min_len_t2 = 8 if duration_hours == 2 else 4
-        max_len_t2 = 24 if duration_hours == 2 else (12 if duration_hours == 1 else 24)
+        max_len_t2 = 8 if duration_hours == 2 else (4 if duration_hours == 1 else 8)
         if len(history_vals) < min_len_t2:
             return UnifiedPredictionResponse(
                 diabetes_type="type_2",

@@ -19,9 +19,11 @@ class Type2LSTMInference:
     """
 
     MIN_SEQ_1H = 4
-    MAX_SEQ_1H = 12
+    MAX_SEQ_1H = 4
     MIN_SEQ_2H = 8
-    MAX_SEQ_2H = 24
+    MAX_SEQ_2H = 8
+    MODEL_STEPS_1H = 12
+    MODEL_STEPS_2H = 24
     STEP_MINUTES = 5
 
     def __init__(
@@ -226,10 +228,11 @@ class Type2LSTMInference:
         import torch
 
         use_2hr = duration_hours == 2 or (duration_hours is None and (len(history) > self.MAX_SEQ_1H or horizon_minutes > 60))
-        target_len = self.MAX_SEQ_2H if use_2hr else self.MAX_SEQ_1H
+        max_seq = self.MAX_SEQ_2H if use_2hr else self.MAX_SEQ_1H
+        target_len = self.MODEL_STEPS_2H if use_2hr else self.MODEL_STEPS_1H
         model = self._model_2hr if use_2hr else self._model_1hr
 
-        vals, times = self._resample_to_5min(history, target_len, timestamps=timestamps)
+        vals, times = self._resample_to_5min(history[-max_seq:], target_len, timestamps=timestamps)
 
         max_horizon = 120 if use_2hr else 60
         horizon = max(15, min(int(horizon_minutes), max_horizon))

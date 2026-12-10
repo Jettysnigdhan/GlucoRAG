@@ -61,7 +61,7 @@ def run_inference(model, dp, enc_len: int, pred_len: int, default_pid: str, req:
 
     duration_hours = req.get("duration_hours")
     min_enc = 8 if duration_hours == 2 else 4
-    max_enc = 24 if duration_hours == 2 else (12 if duration_hours == 1 else 24)
+    max_enc = 8 if duration_hours == 2 else (4 if duration_hours == 1 else 8)
 
     if len(history) < min_enc:
         return {

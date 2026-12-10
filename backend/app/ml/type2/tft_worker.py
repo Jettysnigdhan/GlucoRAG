@@ -103,7 +103,7 @@ def run_inference(bundle: dict, req: dict) -> dict:
     slot = bundle[variant_key]
 
     min_enc = 8 if use_2h else 4
-    max_enc = 24 if use_2h else 12
+    max_enc = 8 if use_2h else 4
     step_minutes = 20 if use_2h else 10
     fallback_rmse = 53.08 if use_2h else 36.41
 

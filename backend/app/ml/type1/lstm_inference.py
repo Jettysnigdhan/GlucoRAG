@@ -24,9 +24,10 @@ class Type1LSTMInference:
     """
 
     MIN_SEQUENCE_LENGTH_1H = 4
-    MAX_SEQUENCE_LENGTH_1H = 12
+    MAX_SEQUENCE_LENGTH_1H = 4
     MIN_SEQUENCE_LENGTH_2H = 8
-    MAX_SEQUENCE_LENGTH_2H = 24
+    MAX_SEQUENCE_LENGTH_2H = 8
+    MODEL_INPUT_STEPS = 12
     REQUIRED_SEQUENCE_LENGTH = 4
     STEP_MINUTES = 5
 
@@ -136,17 +137,18 @@ class Type1LSTMInference:
                 return False, f"Invalid glucose reading in history: {v}"
         return True, None
 
-    def _prepare_12_step_sequence(self, history: List[float]) -> List[float]:
+    def _prepare_12_step_sequence(self, history: List[float], duration_hours: Optional[int] = None) -> List[float]:
         """
         Enforce the exact 12-step (60-minute, 5-minute interval) input shape
         required by `glucorag_lstm_60_30_10.keras` ([None, 12, 1]).
         Never pass <12 raw points directly into the LSTM hidden state.
         """
-        raw = [float(v) for v in history[-self.MAX_SEQUENCE_LENGTH_1H:]]
-        if len(raw) == self.MAX_SEQUENCE_LENGTH_1H:
+        max_len = self.MAX_SEQUENCE_LENGTH_2H if duration_hours == 2 else self.MAX_SEQUENCE_LENGTH_1H
+        raw = [float(v) for v in history[-max_len:]]
+        if len(raw) == self.MODEL_INPUT_STEPS:
             return raw
         x_old = np.linspace(0.0, 1.0, len(raw))
-        x_new = np.linspace(0.0, 1.0, self.MAX_SEQUENCE_LENGTH_1H)
+        x_new = np.linspace(0.0, 1.0, self.MODEL_INPUT_STEPS)
         return [float(v) for v in np.interp(x_new, x_old, raw)]
 
     def predict(
@@ -170,8 +172,8 @@ class Type1LSTMInference:
                 "predictions": [],
             }
 
-        window_mgdl = self._prepare_12_step_sequence(history)
-        assert len(window_mgdl) == self.MAX_SEQUENCE_LENGTH_1H
+        window_mgdl = self._prepare_12_step_sequence(history, duration_hours=duration_hours)
+        assert len(window_mgdl) == self.MODEL_INPUT_STEPS
         window_scaled = list(self.scale_values(window_mgdl))
 
         horizon = max(15, min(int(horizon_minutes), 60))
